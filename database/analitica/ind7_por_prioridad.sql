@@ -1,0 +1,2 @@
+-- [Evelyn · T22 · Ind 7]
+-- Archivo planificado en la arquitectura. Lo implementa su responsable en su rama feature/*.

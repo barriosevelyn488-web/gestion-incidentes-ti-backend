@@ -1,0 +1,2 @@
+-- [Majo · T23 · Ind 3]
+-- Archivo planificado en la arquitectura. Lo implementa su responsable en su rama feature/*.

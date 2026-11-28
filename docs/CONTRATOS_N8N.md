@@ -39,6 +39,24 @@ Content-Type: application/json
 
 ## 2. Flujo 1 · `POST /webhook/kb-index` (RF03)
 
+```mermaid
+flowchart LR
+    A["Webhook kb-index<br/>Header Auth"] --> B["Code: normalizar lote"]
+    B --> C{"¿Activo y<br/>verificado?"}
+    C -- Sí --> D["HTTP Gemini<br/>embedContent 768"]
+    D --> E{"¿vector = 768?"}
+    E -- Sí --> F["HTTP Qdrant PUT points<br/>id = articulo_id (upsert)"]
+    C -- No --> G["HTTP Qdrant<br/>points/delete"]
+    F --> H["Resumen"]
+    G --> H
+    H --> I["Respond {ok, indexados, eliminados}"]
+    D -. error .-> X["Set: ok false, estado Error"]
+    E -. no .-> X
+    F -. error .-> X
+    G -. error .-> X
+    X --> I
+```
+
 ### Request (Express → n8n)
 
 ```json
@@ -115,6 +133,26 @@ Content-Type: application/json
 ---
 
 ## 3. Flujo 2 · `POST /webhook/rag-assist` (RF04 + RF05)
+
+```mermaid
+flowchart LR
+    A["Webhook rag-assist"] --> B["Preparar consulta"]
+    B --> C{"¿texto válido?"}
+    C -- Sí --> D["HTTP Gemini<br/>embedding consulta"]
+    D --> E["HTTP Qdrant search<br/>top_k · umbral · activo=true"]
+    E --> F{"¿hay resultados?"}
+    F -- No --> G["Sin resultados<br/>(LLM NO se llama)"]
+    F -- Sí --> H["Code: contexto<br/>con las fuentes"]
+    H --> I["Gemini genera JSON<br/>temperatura 0.1"]
+    I --> J["Code: validar ids<br/>y SIN_INFORMACION"]
+    J --> K["Respond Respondida"]
+    G --> K2["Respond"]
+    C -- No --> X["Error INVALID_INPUT"]
+    D -. error .-> X
+    E -. error .-> X
+    I -. error .-> X
+    X --> K3["Respond ok false, estado Error"]
+```
 
 ### Request (Express → n8n)
 
