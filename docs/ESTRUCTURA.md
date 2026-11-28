@@ -14,7 +14,7 @@ gestion-incidentes-ti-backend/
 │  │  ├─ config/
 │  │  │  ├─ db.js                                [E] Pool mysql2/promise (Singleton) + helper de transacción
 │  │  │  ├─ env.js                               [E] Lee .env con dotenv, valida y exporta la configuración
-│  │  │  └─ swagger.js                           [E] Sirve docs/openapi.yaml con swagger-ui-express en /api/docs
+│  │  │  └─ swagger.js                           [E] Sirve src/docs/openapi.yaml con swagger-ui-express en /api/docs
 │  │  ├─ controllers/
 │  │  │  ├─ analitica.controller.js              [E] Ind 1, 2, 4, 7 y resumen
 │  │  │  ├─ articulos.controller.js              [M] Recibe req → service → responde
@@ -23,6 +23,8 @@ gestion-incidentes-ti-backend/
 │  │  │  ├─ historial.controller.js              [E] Recibe req → service → responde
 │  │  │  ├─ incidentes.controller.js             [E] Recibe req → service → responde
 │  │  │  └─ tendencias.controller.js             [M] Ind 3, 5 y 6
+│  │  ├─ docs/
+│  │  │  └─ openapi.yaml                         [E+M] Swagger: contrato interactivo (cada una documenta sus endpoints)
 │  │  ├─ middlewares/
 │  │  │  ├─ errorHandler.js                      [E] Responde TODOS los errores con el mismo JSON
 │  │  │  ├─ notFound.js                          [E] 404 para rutas que no existen
@@ -38,7 +40,7 @@ gestion-incidentes-ti-backend/
 │  │  │  ├─ tendencias.model.js                  [M] SQL de Ind 3, 5, 6
 │  │  │  └─ usuario.model.js                     [E] SQL de usuarios
 │  │  ├─ routes/
-│  │  │  ├─ analitica.routes.js                  [E] /analitica: resumen, por-periodo, por-categoria, tasa-resolucion, por-prioridad
+│  │  │  ├─ analitica.routes.js                  [E] /analitica: resumen, periodo, categoría, tasa, prioridad
 │  │  │  ├─ articulos.routes.js                  [M] CRUD de artículos, estado y reindexar (RF02/RF03)
 │  │  │  ├─ asistencia.routes.js                 [E] POST /incidentes/:id/asistencia (RF04/RF05)
 │  │  │  ├─ catalogos.routes.js                  [E] GET /categorias, GET /usuarios
@@ -46,11 +48,11 @@ gestion-incidentes-ti-backend/
 │  │  │  ├─ historial.routes.js                  [E] Historial de consultas y calificación (RF08)
 │  │  │  ├─ incidentes.routes.js                 [E] CRUD de incidentes y cambio de estado (RF01)
 │  │  │  ├─ index.js                             [E] Junta todas las rutas bajo /api
-│  │  │  └─ tendencias.routes.js                 [M] /analitica: tendencia, tiempo-resolucion, categoria-recurrente
+│  │  │  └─ tendencias.routes.js                 [M] /analitica: tendencia, tiempo, recurrente
 │  │  ├─ services/
 │  │  │  ├─ analitica.service.js                 [E] Ind 1, 2, 4, 7 y resumen (convierte DECIMAL a number)
 │  │  │  ├─ articulos.service.js                 [M] Reglas del artículo + llama a indexacion.service
-│  │  │  ├─ asistencia.service.js                [E] ORQUESTADOR RAG: valida, Pendiente, n8n, filtra fuentes, transacción
+│  │  │  ├─ asistencia.service.js                [E] ORQUESTADOR RAG: valida, n8n, fuentes, transacción
 │  │  │  ├─ catalogos.service.js                 [E] Lectura de catálogos
 │  │  │  ├─ historial.service.js                 [E] Historial completo y calificación (409 si ya existe)
 │  │  │  ├─ incidentes.service.js                [E] Reglas: FKs existen, fecha_resolucion coherente
@@ -68,9 +70,11 @@ gestion-incidentes-ti-backend/
 │  │  │  ├─ historial.validator.js               [E] Puntuación entero 1-5, comentario ≤ 500
 │  │  │  └─ incidentes.validator.js              [E] Reglas de título, descripción, prioridad, estado, ids
 │  │  ├─ app.js                                  [E] Arma Express: helmet, cors, json, rutas, Swagger, 404 y errores
-│  │  └─ server.js                               [E] app.listen: arranca el servidor
+│  │  ├─ index.js                                [E] export default app: entrada que usa Vercel
+│  │  └─ server.js                               [E] app.listen: arranca el servidor (solo local)
 │  ├─ Dockerfile                                 [E] Imagen node:22-alpine del API
-│  └─ package.json                               [E] "type": "module", scripts dev/start y dependencias
+│  ├─ package.json                               [E] "type": "module", scripts dev/start y dependencias
+│  └─ vercel.json                                [E] maxDuration 60 s de la función
 ├─ database/
 │  ├─ analitica/
 │  │  ├─ ind1_total_periodo.sql                  [E] Ind 1
@@ -98,10 +102,10 @@ gestion-incidentes-ti-backend/
 │  ├─ CONTRATOS_API.md                           [E] Contrato REST explicado con ejemplos
 │  ├─ CONTRATOS_N8N.md                           [M] Webhooks, Gemini y Qdrant
 │  ├─ DATOS_SEMILLA.md                           [M] Reglas de los datos iniciales
+│  ├─ DESPLIEGUE.md                              [E] Local y producción: Aiven, Vercel, n8n + ngrok
 │  ├─ EVALUACION_RAG.md                          [M] Tabla de scores y justificación del umbral
 │  ├─ INFORME_ANALITICA.md                       [E+M] Informe con ≥ 3 conclusiones
 │  ├─ MODELO_DATOS.md                            [E] 8 tablas, reglas e índices
-│  ├─ openapi.yaml                               [E+M] Swagger: contrato interactivo de la API
 │  └─ PRUEBAS.md                                 [Todas] 10 pruebas con evidencia
 ├─ n8n/
 │  ├─ evaluacion/
@@ -159,11 +163,14 @@ gestion-incidentes-ti-backend/
 | `AI_USAGE.md` | Equipo | diario | Uso de IA: qué se pidió y qué se decidió |
 | `backend/package.json` | Evelyn | T09 | "type": "module", scripts dev/start y dependencias |
 | `backend/Dockerfile` | Evelyn | T25 | Imagen node:22-alpine del API |
-| `backend/src/server.js` | Evelyn | T09 | app.listen: arranca el servidor |
+| `backend/src/server.js` | Evelyn | T09 | app.listen: arranca el servidor (solo local) |
+| `backend/src/index.js` | Evelyn | T54 | export default app: entrada que usa Vercel |
+| `backend/vercel.json` | Evelyn | T54 | maxDuration 60 s de la función |
+| `backend/src/docs/openapi.yaml` | Evelyn + Majo | T03 | Swagger: contrato interactivo (cada una documenta sus endpoints) |
 | `backend/src/app.js` | Evelyn | T09 | Arma Express: helmet, cors, json, rutas, Swagger, 404 y errores |
 | `backend/src/config/env.js` | Evelyn | T09 | Lee .env con dotenv, valida y exporta la configuración |
 | `backend/src/config/db.js` | Evelyn | T09 | Pool mysql2/promise (Singleton) + helper de transacción |
-| `backend/src/config/swagger.js` | Evelyn | T37 | Sirve docs/openapi.yaml con swagger-ui-express en /api/docs |
+| `backend/src/config/swagger.js` | Evelyn | T37 | Sirve src/docs/openapi.yaml con swagger-ui-express en /api/docs |
 | `backend/src/routes/index.js` | Evelyn | T09 | Junta todas las rutas bajo /api |
 | `backend/src/routes/health.routes.js` | Evelyn | T09 | GET /health |
 | `backend/src/routes/catalogos.routes.js` | Evelyn | T15 | GET /categorias, GET /usuarios |
@@ -171,8 +178,8 @@ gestion-incidentes-ti-backend/
 | `backend/src/routes/articulos.routes.js` | Majo | T16·T19 | CRUD de artículos, estado y reindexar (RF02/RF03) |
 | `backend/src/routes/asistencia.routes.js` | Evelyn | T28 | POST /incidentes/:id/asistencia (RF04/RF05) |
 | `backend/src/routes/historial.routes.js` | Evelyn | T29 | Historial de consultas y calificación (RF08) |
-| `backend/src/routes/analitica.routes.js` | Evelyn | T30 | /analitica: resumen, por-periodo, por-categoria, tasa-resolucion, por-prioridad |
-| `backend/src/routes/tendencias.routes.js` | Majo | T31 | /analitica: tendencia, tiempo-resolucion, categoria-recurrente |
+| `backend/src/routes/analitica.routes.js` | Evelyn | T30 | /analitica: resumen, periodo, categoría, tasa, prioridad |
+| `backend/src/routes/tendencias.routes.js` | Majo | T31 | /analitica: tendencia, tiempo, recurrente |
 | `backend/src/middlewares/validate.js` | Evelyn | T09 | Junta errores de express-validator → 400 |
 | `backend/src/middlewares/notFound.js` | Evelyn | T09 | 404 para rutas que no existen |
 | `backend/src/middlewares/errorHandler.js` | Evelyn | T09 | Responde TODOS los errores con el mismo JSON |
@@ -192,7 +199,7 @@ gestion-incidentes-ti-backend/
 | `backend/src/services/incidentes.service.js` | Evelyn | T14·T15 | Reglas: FKs existen, fecha_resolucion coherente |
 | `backend/src/services/articulos.service.js` | Majo | T16·T19 | Reglas del artículo + llama a indexacion.service |
 | `backend/src/services/indexacion.service.js` | Majo | T19 | Arma el lote para kb-index y guarda indexado_en |
-| `backend/src/services/asistencia.service.js` | Evelyn | T28 | ORQUESTADOR RAG: valida, Pendiente, n8n, filtra fuentes, transacción |
+| `backend/src/services/asistencia.service.js` | Evelyn | T28 | ORQUESTADOR RAG: valida, n8n, fuentes, transacción |
 | `backend/src/services/historial.service.js` | Evelyn | T29 | Historial completo y calificación (409 si ya existe) |
 | `backend/src/services/analitica.service.js` | Evelyn | T30 | Ind 1, 2, 4, 7 y resumen (convierte DECIMAL a number) |
 | `backend/src/services/tendencias.service.js` | Majo | T31 | Ind 3, 5 y 6 |
@@ -226,10 +233,10 @@ gestion-incidentes-ti-backend/
 | `n8n/workflows/01_indexacion_kb.json` | Majo | T17·T47 | Flujo 1 exportado (sin claves) |
 | `n8n/workflows/02_asistente_rag.json` | Majo | T24·T27·T47 | Flujo 2 exportado (sin claves) |
 | `n8n/evaluacion/consultas_eval.json` | Majo | T36 | 12 consultas para calibrar el umbral |
-| `docs/openapi.yaml` | Evelyn + Majo | T03 | Swagger: contrato interactivo de la API |
 | `docs/CONTRATOS_API.md` | Evelyn | T03 | Contrato REST explicado con ejemplos |
 | `docs/CONTRATOS_N8N.md` | Majo | T04 | Webhooks, Gemini y Qdrant |
 | `docs/ARQUITECTURA.md` | Evelyn | T01 | Componentes, capas, decisiones, secuencias |
+| `docs/DESPLIEGUE.md` | Evelyn | T52-T56 | Local y producción: Aiven, Vercel, n8n + ngrok |
 | `docs/MODELO_DATOS.md` | Evelyn | T06 | 8 tablas, reglas e índices |
 | `docs/DATOS_SEMILLA.md` | Majo | T08 | Reglas de los datos iniciales |
 | `docs/ANALITICA.md` | Evelyn + Majo | T22·T23 | 7 indicadores y patrón de filtros |

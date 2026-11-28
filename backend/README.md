@@ -1,7 +1,7 @@
 # backend/ · API Express
 
 Node.js 22 + Express 5, JavaScript **ESM** (`"type": "module"`), MySQL con `mysql2/promise` y **SQL puro** parametrizado.
-Árbol completo con dueña de cada archivo: [../docs/ESTRUCTURA.md](../docs/ESTRUCTURA.md) · Swagger: [../docs/openapi.yaml](../docs/openapi.yaml)
+Árbol completo con dueña de cada archivo: [../docs/ESTRUCTURA.md](../docs/ESTRUCTURA.md) · Swagger: [src/docs/openapi.yaml](src/docs/openapi.yaml)
 
 ## Crear el proyecto Node (Evelyn, T09)
 ```bash
