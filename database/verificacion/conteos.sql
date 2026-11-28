@@ -1,0 +1,2 @@
+-- [Majo · T08 · Conteos y coherencia de la semilla]
+-- Archivo planificado en la arquitectura. Lo implementa su responsable en su rama feature/*.

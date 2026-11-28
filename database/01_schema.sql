@@ -1,0 +1,2 @@
+-- [Evelyn · T06 · 8 tablas con FK, CHECK, UNIQUE e índices]
+-- Archivo planificado en la arquitectura. Lo implementa su responsable en su rama feature/*.

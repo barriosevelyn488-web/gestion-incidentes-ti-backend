@@ -1,0 +1,2 @@
+-- [Majo · T07 · 25 artículos técnicos]
+-- Archivo planificado en la arquitectura. Lo implementa su responsable en su rama feature/*.

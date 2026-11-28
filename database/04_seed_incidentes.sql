@@ -1,0 +1,2 @@
+-- [Majo · T08 · 150 incidentes coherentes]
+-- Archivo planificado en la arquitectura. Lo implementa su responsable en su rama feature/*.
