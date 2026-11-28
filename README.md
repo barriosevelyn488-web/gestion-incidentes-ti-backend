@@ -47,7 +47,7 @@ El proyecto vive en **dos repositorios** que se conectan por la API REST (contra
 
 ```
 gestion-incidentes-ti-backend/
-├── backend/       → Evelyn    · Express por capas (Majo: módulo articulos + endpoints analítica 3/5/6)
+├── backend/       → Evelyn    · Express por capas routes → validators → controllers → services → models (Majo: articulos, indexacion, tendencias)
 ├── database/      → Evelyn (esquema) · Majo (semillas) · ambas (consultas analíticas)
 ├── n8n/           → Majo      · workflows JSON exportados + evaluación RAG
 ├── docs/          → Equipo    · contratos (fuente de verdad para el frontend), arquitectura, pruebas, informe, diagramas, Postman
@@ -61,14 +61,14 @@ gestion-incidentes-ti-backend/
 
 | RF | Descripción | Backend | Frontend | n8n |
 |---|---|---|---|---|
-| RF01 | Gestión de incidentes | `modules/incidentes` (Evelyn) | `pages/incidentes.html` | — |
-| RF02 | Base de conocimiento | `modules/articulos` (Majo) | `pages/conocimiento.html` | — |
-| RF03 | Embeddings | `services/n8n.client.js` + reindexar | botón Reindexar | Flujo 1 `kb-index` |
-| RF04 | Búsqueda semántica | `modules/asistencia` | panel asistente | Flujo 2 `rag-assist` |
-| RF05 | Asistente RAG | `modules/asistencia` | panel asistente | Flujo 2 |
-| RF06 | Análisis de datos | `modules/analitica` + `database/analitica/*.sql` | — | — |
+| RF01 | Gestión de incidentes | `routes|controllers|services/incidentes`, `models/incidente` (Evelyn) | `pages/incidentes.html` | — |
+| RF02 | Base de conocimiento | `*/articulos`, `models/articulo` (Majo) | `pages/conocimiento.html` | — |
+| RF03 | Embeddings | `services/indexacion` + `clients/n8n.client.js` (Majo/Evelyn) | botón Reindexar | Flujo 1 `kb-index` |
+| RF04 | Búsqueda semántica | `services/asistencia.service.js` (Evelyn) | panel asistente | Flujo 2 `rag-assist` |
+| RF05 | Asistente RAG | `services/asistencia.service.js` (Evelyn) | panel asistente | Flujo 2 |
+| RF06 | Análisis de datos | `*/analitica` (Evelyn) · `*/tendencias` (Majo) + `database/analitica/*.sql` | — | — |
 | RF07 | Dashboard | — | `index.html` + Chart.js | — |
-| RF08 | Historial y evaluación | `modules/historial` | historial + estrellas | — |
+| RF08 | Historial y evaluación | `*/historial` (Evelyn) | historial + estrellas | — |
 
 ## 5. Puesta en marcha (se completa en T48)
 
@@ -90,7 +90,9 @@ curl -X POST http://localhost:3000/api/articulos/reindexar
 | Documento | Contenido |
 |---|---|
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Flujo Git, convención de commits, PRs, ciclo diario |
+| [docs/ESTRUCTURA.md](docs/ESTRUCTURA.md) | **Árbol de archivos con dueña de cada uno** |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Componentes, decisiones (ADR), secuencias, estructura por capas |
+| [docs/openapi.yaml](docs/openapi.yaml) | Swagger (también en http://localhost:3000/api/docs) |
 | [docs/CONTRATOS_API.md](docs/CONTRATOS_API.md) | Endpoints REST con ejemplos JSON |
 | [docs/CONTRATOS_N8N.md](docs/CONTRATOS_N8N.md) | Webhooks Express ↔ n8n, Gemini y Qdrant |
 | [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md) | 8 entidades, reglas de integridad e índices |
@@ -107,4 +109,4 @@ curl -X POST http://localhost:3000/api/articulos/reindexar
 |---|---|---|
 | Allison | Frontend completo (RF01, RF02, RF05/RF08 UI, RF07) | repo `gestion-incidentes-ti-frontend` |
 | Evelyn | Backend core, BD, orquestación Express ↔ n8n, analítica 1/2/4/7, Docker | `backend/`, `database/01_schema.sql`, `docker-compose.yml` |
-| Majo | n8n + Qdrant + Gemini (RF03–RF05), RF02 backend, semillas, analítica 3/5/6 | `n8n/`, `backend/src/modules/articulos`, `database/0[2-4]_seed_*.sql` |
+| Majo | n8n + Qdrant + Gemini (RF03–RF05), RF02 backend, semillas, analítica 3/5/6 | `n8n/`, `backend/src/*/articulos*`, `tendencias*`, `database/0[2-4]_seed_*.sql` |
