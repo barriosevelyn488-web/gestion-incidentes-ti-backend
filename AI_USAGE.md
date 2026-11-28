@@ -32,6 +32,7 @@
 | Fecha | Integrante | Herramienta | Componente | Qué se pidió | Qué se decidió / modificó | Commit |
 |---|---|---|---|---|---|---|
 | 28/11/2026 | Evelyn | Antigravity | Planificación | Plan día a día, contratos, estructura del repo | Se adoptó el plan; cada integrante implementa su parte | _(hash)_ |
+| 28/11/2026 | Majo | Claude Code | Datos semilla (T07, T08) | Que la IA escribiera el código | La IA escribió `02`, `03`, el generador, `04`, `conteos.sql` y las secciones 6 y 7 de `DATOS_SEMILLA.md`, y probó la carga en un MySQL temporal. Pendiente: revisión de Majo | 52518cf, ca5ca23, fe82a75, 6b9c1fa, 9880aa8 |
 
 ## 5. Lo que NO se delegó a la IA
 
