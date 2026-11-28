@@ -2,6 +2,28 @@
 
 Reglas obligatorias del equipo. El docente evalúa **historial progresivo, ramas, PRs, participación individual y claridad de commits**.
 
+> Todas trabajan **en el repositorio original** (no forks), cada una en su rama. `dev` exige PR pero **no** aprobación (cada una fusiona su PR); `main` exige PR **con 1 aprobación** (release diario).
+
+```mermaid
+gitGraph
+    commit id: "setup"
+    branch dev
+    checkout dev
+    branch feature/backend-rf01-incidentes
+    checkout feature/backend-rf01-incidentes
+    commit id: "feat(incidentes): listado"
+    commit id: "feat(incidentes): registro"
+    checkout dev
+    merge feature/backend-rf01-incidentes id: "PR #3"
+    branch feature/n8n-flujo1-indexacion
+    checkout feature/n8n-flujo1-indexacion
+    commit id: "feat(n8n): indexacion"
+    checkout dev
+    merge feature/n8n-flujo1-indexacion id: "PR #4"
+    checkout main
+    merge dev id: "release v0.1.0" tag: "v0.1.0"
+```
+
 ## 1. Ramas
 
 ```
@@ -32,7 +54,7 @@ gh pr create --base dev --fill        # o desde la web de GitHub
 ```
 
 1. El PR usa la plantilla y referencia la tarea de la hoja (`T14`).
-2. **Otra integrante** revisa y deja al menos un comentario real (qué entendió, qué mejorar).
+2. **Recomendado:** otra integrante deja un comentario en el PR (qué entendió o qué mejoraría). No bloquea el merge en `dev`.
 3. Se hace merge con **"Create a merge commit"** (conserva el historial de cada autora).
 4. Borrar la rama remota tras el merge.
 
