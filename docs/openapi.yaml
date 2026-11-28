@@ -1,0 +1,638 @@
+openapi: 3.0.3
+info:
+  title: API Gestión de Incidentes TI + Analítica + Asistente RAG
+  version: 1.0.0
+  description: |
+    Contrato oficial entre el **frontend (Allison)** y el **backend Express (Evelyn + Majo)**.
+    El frontend solo consume esta API; nunca llama a n8n, Qdrant ni Gemini.
+
+    **Sobre de respuesta:** éxito `{ ok: true, data, meta }` · error `{ ok: false, error: { code, message, details } }`.
+
+    Se visualiza en **Swagger UI** en `http://localhost:3000/api/docs` (tarea T37).
+security: []
+servers:
+  - url: http://localhost:3000/api
+    description: Local (Docker Compose)
+tags:
+  - { name: Salud, description: Estado del servicio }
+  - { name: Catálogos, description: Categorías y usuarios (Evelyn) }
+  - { name: Incidentes, description: RF01 (Evelyn) }
+  - { name: Base de conocimiento, description: RF02 / RF03 (Majo; reindexar Evelyn) }
+  - { name: Asistente RAG, description: 'RF04 / RF05 (Evelyn orquesta, Majo construye n8n)' }
+  - { name: Historial, description: RF08 (Evelyn) }
+  - { name: Analítica, description: 'RF06 / RF07 (1,2,4,7 Evelyn · 3,5,6 Majo)' }
+
+paths:
+  /health:
+    get:
+      tags: [Salud]
+      summary: Estado del API y de MySQL
+      responses:
+        '200':
+          description: Servicio arriba
+          content: { application/json: { schema: { $ref: '#/components/schemas/HealthResponse' } } }
+        '503': { $ref: '#/components/responses/Error' }
+
+  /categorias:
+    get:
+      tags: [Catálogos]
+      summary: Listar categorías
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ok'
+                  - type: object
+                    properties: { data: { type: array, items: { $ref: '#/components/schemas/Categoria' } } }
+
+  /usuarios:
+    get:
+      tags: [Catálogos]
+      summary: Listar usuarios responsables
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ok'
+                  - type: object
+                    properties: { data: { type: array, items: { $ref: '#/components/schemas/Usuario' } } }
+
+  /incidentes:
+    get:
+      tags: [Incidentes]
+      summary: Listar incidentes con filtros y paginación
+      parameters:
+        - $ref: '#/components/parameters/categoria_id'
+        - $ref: '#/components/parameters/prioridad'
+        - { name: estado, in: query, schema: { $ref: '#/components/schemas/EstadoIncidente' } }
+        - $ref: '#/components/parameters/fecha_inicio'
+        - $ref: '#/components/parameters/fecha_fin'
+        - { name: q, in: query, description: Texto a buscar en título o descripción, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: OK (meta.total se compara con SQL en la Prueba 4)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ok'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Incidente' } }
+                      meta: { $ref: '#/components/schemas/Paginacion' }
+        '400': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Incidentes]
+      summary: Registrar incidente
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/IncidenteInput' } } }
+      responses:
+        '201':
+          description: Creado
+          content: { application/json: { schema: { $ref: '#/components/schemas/IncidenteResponse' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /incidentes/{id}:
+    get:
+      tags: [Incidentes]
+      summary: Detalle de incidente
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/IncidenteResponse' } } }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /incidentes/{id}/estado:
+    patch:
+      tags: [Incidentes]
+      summary: Cambiar estado (Resuelto/Cerrado pone fecha_resolucion; reabrir la vuelve NULL)
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties: { estado: { $ref: '#/components/schemas/EstadoIncidente' } }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/IncidenteResponse' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /incidentes/{id}/asistencia:
+    post:
+      tags: [Asistente RAG]
+      summary: Consulta inteligente RAG (pasarela única hacia n8n)
+      description: |
+        - Descripción vacía o pregunta solo con espacios → **400** sin crear consulta y sin llamar a n8n (Prueba 7).
+        - Si la consulta se registra → **201** y el resultado va en `data.estado`: `Respondida`, `Sin resultados` o `Error`.
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { pregunta: { type: string, maxLength: 2000, example: '¿Qué pasos sigo para recuperar la navegación?' } }
+      responses:
+        '201':
+          description: Consulta registrada (ver data.estado)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ok'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/Consulta' } }
+              examples:
+                respondida: { $ref: '#/components/examples/AsistenciaRespondida' }
+                sinResultados: { $ref: '#/components/examples/AsistenciaSinResultados' }
+                error: { $ref: '#/components/examples/AsistenciaError' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /incidentes/{id}/consultas:
+    get:
+      tags: [Historial]
+      summary: Historial de asistencias de un incidente (más reciente primero)
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ok'
+                  - type: object
+                    properties: { data: { type: array, items: { $ref: '#/components/schemas/Consulta' } } }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /consultas/{id}:
+    get:
+      tags: [Historial]
+      summary: Detalle de una consulta IA
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ok'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/Consulta' } }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /respuestas/{id}/calificacion:
+    post:
+      tags: [Historial]
+      summary: Calificar utilidad de una respuesta (1 a 5)
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [puntuacion]
+              properties:
+                puntuacion: { type: integer, minimum: 1, maximum: 5, example: 4 }
+                comentario: { type: string, maxLength: 500, example: 'Los pasos 1 y 2 resolvieron el problema' }
+      responses:
+        '201':
+          description: Calificación guardada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ok'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/Calificacion' } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /articulos:
+    get:
+      tags: [Base de conocimiento]
+      summary: Listar artículos
+      parameters:
+        - { name: estado, in: query, schema: { $ref: '#/components/schemas/EstadoArticulo' } }
+        - { name: verificado, in: query, schema: { type: boolean } }
+        - $ref: '#/components/parameters/categoria_id'
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ok'
+                  - type: object
+                    properties: { data: { type: array, items: { $ref: '#/components/schemas/Articulo' } } }
+    post:
+      tags: [Base de conocimiento]
+      summary: Crear artículo (se indexa en Qdrant si está Activo y verificado)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ArticuloInput' } } }
+      responses:
+        '201':
+          description: Creado
+          content: { application/json: { schema: { $ref: '#/components/schemas/ArticuloResponse' } } }
+        '400': { $ref: '#/components/responses/Error' }
+
+  /articulos/{id}:
+    get:
+      tags: [Base de conocimiento]
+      summary: Detalle de artículo
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/ArticuloResponse' } } }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Base de conocimiento]
+      summary: Editar artículo (se re-indexa)
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ArticuloInput' } } }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/ArticuloResponse' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /articulos/{id}/estado:
+    patch:
+      tags: [Base de conocimiento]
+      summary: Activar / desactivar (Inactivo elimina el vector en Qdrant)
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { $ref: '#/components/schemas/EstadoArticulo' }
+                verificado: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/ArticuloResponse' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /articulos/reindexar:
+    post:
+      tags: [Base de conocimiento]
+      summary: Reindexación masiva (envía todos los artículos al Flujo 1 de n8n)
+      responses:
+        '200':
+          description: Resultado de la indexación
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ok'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          indexados: { type: integer, example: 22 }
+                          eliminados: { type: integer, example: 3 }
+                          errores: { type: array, items: { type: string } }
+        '502': { $ref: '#/components/responses/Error' }
+
+  /analitica/resumen:
+    get:
+      tags: [Analítica]
+      summary: KPIs del dashboard
+      parameters:
+        - $ref: '#/components/parameters/fecha_inicio'
+        - $ref: '#/components/parameters/fecha_fin'
+        - $ref: '#/components/parameters/categoria_id'
+        - $ref: '#/components/parameters/prioridad'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ok'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          total: { type: integer, example: 150 }
+                          resueltos: { type: integer, example: 104 }
+                          tasa_resolucion_pct: { type: number, example: 69.33 }
+                          promedio_horas: { type: number, example: 21.47 }
+                          categoria_top:
+                            type: object
+                            properties:
+                              nombre: { type: string, example: Conectividad }
+                              total: { type: integer, example: 41 }
+                              porcentaje: { type: number, example: 27.33 }
+        '400': { $ref: '#/components/responses/Error' }
+
+  /analitica/por-periodo:
+    get:
+      tags: [Analítica]
+      summary: 'Ind 1 · Total y distribución por periodo (mes) · Evelyn'
+      parameters:
+        - $ref: '#/components/parameters/fecha_inicio'
+        - $ref: '#/components/parameters/fecha_fin'
+        - $ref: '#/components/parameters/categoria_id'
+        - $ref: '#/components/parameters/prioridad'
+      responses:
+        '200': { $ref: '#/components/responses/SerieAnalitica' }
+        '400': { $ref: '#/components/responses/Error' }
+  /analitica/por-categoria:
+    get:
+      tags: [Analítica]
+      summary: 'Ind 2 · Frecuencia y % por categoría · Evelyn'
+      parameters:
+        - $ref: '#/components/parameters/fecha_inicio'
+        - $ref: '#/components/parameters/fecha_fin'
+        - $ref: '#/components/parameters/categoria_id'
+        - $ref: '#/components/parameters/prioridad'
+      responses:
+        '200': { $ref: '#/components/responses/SerieAnalitica' }
+        '400': { $ref: '#/components/responses/Error' }
+  /analitica/tendencia:
+    get:
+      tags: [Analítica]
+      summary: 'Ind 3 · Evolución semanal o diaria · Majo'
+      parameters:
+        - $ref: '#/components/parameters/fecha_inicio'
+        - $ref: '#/components/parameters/fecha_fin'
+        - $ref: '#/components/parameters/categoria_id'
+        - $ref: '#/components/parameters/prioridad'
+        - { name: granularidad, in: query, schema: { type: string, enum: [semana, dia], default: semana } }
+      responses:
+        '200': { $ref: '#/components/responses/SerieAnalitica' }
+        '400': { $ref: '#/components/responses/Error' }
+  /analitica/tasa-resolucion:
+    get:
+      tags: [Analítica]
+      summary: 'Ind 4 · Resueltos sobre total · Evelyn'
+      parameters:
+        - $ref: '#/components/parameters/fecha_inicio'
+        - $ref: '#/components/parameters/fecha_fin'
+        - $ref: '#/components/parameters/categoria_id'
+        - $ref: '#/components/parameters/prioridad'
+      responses:
+        '200': { $ref: '#/components/responses/SerieAnalitica' }
+        '400': { $ref: '#/components/responses/Error' }
+  /analitica/tiempo-resolucion:
+    get:
+      tags: [Analítica]
+      summary: 'Ind 5 · Horas promedio por categoría · Majo'
+      parameters:
+        - $ref: '#/components/parameters/fecha_inicio'
+        - $ref: '#/components/parameters/fecha_fin'
+        - $ref: '#/components/parameters/categoria_id'
+        - $ref: '#/components/parameters/prioridad'
+      responses:
+        '200': { $ref: '#/components/responses/SerieAnalitica' }
+        '400': { $ref: '#/components/responses/Error' }
+  /analitica/categoria-recurrente:
+    get:
+      tags: [Analítica]
+      summary: 'Ind 6 · Categoría más recurrente y top problemas · Majo'
+      parameters:
+        - $ref: '#/components/parameters/fecha_inicio'
+        - $ref: '#/components/parameters/fecha_fin'
+        - $ref: '#/components/parameters/categoria_id'
+        - $ref: '#/components/parameters/prioridad'
+      responses:
+        '200': { $ref: '#/components/responses/SerieAnalitica' }
+        '400': { $ref: '#/components/responses/Error' }
+  /analitica/por-prioridad:
+    get:
+      tags: [Analítica]
+      summary: 'Ind 7 · Distribución por prioridad · Evelyn'
+      parameters:
+        - $ref: '#/components/parameters/fecha_inicio'
+        - $ref: '#/components/parameters/fecha_fin'
+        - $ref: '#/components/parameters/categoria_id'
+        - $ref: '#/components/parameters/prioridad'
+      responses:
+        '200': { $ref: '#/components/responses/SerieAnalitica' }
+        '400': { $ref: '#/components/responses/Error' }
+
+components:
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    categoria_id: { name: categoria_id, in: query, schema: { type: integer, minimum: 1 } }
+    prioridad: { name: prioridad, in: query, schema: { $ref: '#/components/schemas/Prioridad' } }
+    fecha_inicio: { name: fecha_inicio, in: query, description: 'YYYY-MM-DD (incluido)', schema: { type: string, format: date } }
+    fecha_fin: { name: fecha_fin, in: query, description: 'YYYY-MM-DD (incluye todo el día)', schema: { type: string, format: date } }
+
+  responses:
+    Error:
+      description: Error con el sobre estándar
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    SerieAnalitica:
+      description: 'Resultado del indicador (forma exacta en docs/CONTRATOS_API.md §6)'
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Ok'
+              - type: object
+                properties:
+                  data: { oneOf: [ { type: array, items: { type: object } }, { type: object } ] }
+
+  schemas:
+    Ok:
+      type: object
+      properties:
+        ok: { type: boolean, example: true }
+        meta: { type: object }
+    ErrorResponse:
+      type: object
+      properties:
+        ok: { type: boolean, example: false }
+        error:
+          type: object
+          properties:
+            code: { type: string, enum: [VALIDATION_ERROR, NOT_FOUND, CONFLICT, INVALID_REFERENCE, INTERNAL_ERROR, UPSTREAM_ERROR, DB_UNAVAILABLE] }
+            message: { type: string, example: 'La descripción es obligatoria' }
+            details:
+              type: array
+              items:
+                type: object
+                properties: { field: { type: string }, message: { type: string } }
+    HealthResponse:
+      type: object
+      properties:
+        ok: { type: boolean }
+        data: { type: object, properties: { status: { type: string, example: up }, db: { type: string, example: up } } }
+    Paginacion:
+      type: object
+      properties:
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 20 }
+        total: { type: integer, example: 37 }
+        totalPages: { type: integer, example: 2 }
+    Prioridad: { type: string, enum: [Baja, Media, Alta, Crítica] }
+    EstadoIncidente: { type: string, enum: [Abierto, En proceso, Resuelto, Cerrado] }
+    EstadoArticulo: { type: string, enum: [Activo, Borrador, Inactivo] }
+    EstadoConsulta: { type: string, enum: [Pendiente, Respondida, Sin resultados, Error] }
+    Categoria:
+      type: object
+      properties: { id: { type: integer, example: 3 }, nombre: { type: string, example: Conectividad }, descripcion: { type: string } }
+    Usuario:
+      type: object
+      properties: { id: { type: integer }, nombre: { type: string }, correo: { type: string, format: email }, area: { type: string } }
+    Incidente:
+      type: object
+      properties:
+        id: { type: integer, example: 151 }
+        titulo: { type: string, example: 'Sin acceso a internet en piso 2' }
+        descripcion: { type: string, example: 'El Wi-Fi conecta pero no navega desde las 8:00' }
+        categoria: { type: object, properties: { id: { type: integer }, nombre: { type: string } } }
+        prioridad: { $ref: '#/components/schemas/Prioridad' }
+        estado: { $ref: '#/components/schemas/EstadoIncidente' }
+        fecha_creacion: { type: string, example: '2026-11-28T08:15:00' }
+        fecha_resolucion: { type: string, nullable: true, example: null }
+        usuario: { type: object, properties: { id: { type: integer }, nombre: { type: string }, area: { type: string } } }
+    IncidenteInput:
+      type: object
+      required: [titulo, descripcion, categoria_id, prioridad, usuario_id]
+      properties:
+        titulo: { type: string, minLength: 5, maxLength: 180 }
+        descripcion: { type: string, minLength: 1, maxLength: 5000 }
+        categoria_id: { type: integer }
+        prioridad: { $ref: '#/components/schemas/Prioridad' }
+        usuario_id: { type: integer }
+        estado: { $ref: '#/components/schemas/EstadoIncidente' }
+    IncidenteResponse:
+      allOf:
+        - $ref: '#/components/schemas/Ok'
+        - type: object
+          properties: { data: { $ref: '#/components/schemas/Incidente' } }
+    Articulo:
+      type: object
+      properties:
+        id: { type: integer, example: 7 }
+        titulo: { type: string }
+        problema: { type: string }
+        sintomas: { type: string }
+        causa: { type: string }
+        solucion: { type: string }
+        categoria: { type: object, nullable: true, properties: { id: { type: integer }, nombre: { type: string } } }
+        fecha_publicacion: { type: string }
+        estado: { $ref: '#/components/schemas/EstadoArticulo' }
+        verificado: { type: boolean }
+        indexado_en: { type: string, nullable: true }
+    ArticuloInput:
+      type: object
+      required: [titulo, problema, sintomas, causa, solucion]
+      properties:
+        titulo: { type: string, minLength: 5, maxLength: 200 }
+        problema: { type: string }
+        sintomas: { type: string }
+        causa: { type: string }
+        solucion: { type: string }
+        categoria_id: { type: integer, nullable: true }
+        estado: { $ref: '#/components/schemas/EstadoArticulo' }
+        verificado: { type: boolean }
+    ArticuloResponse:
+      allOf:
+        - $ref: '#/components/schemas/Ok'
+        - type: object
+          properties:
+            data: { $ref: '#/components/schemas/Articulo' }
+            meta: { type: object, properties: { indexacion: { type: string, enum: [ok, pendiente, no_aplica] } } }
+    Fuente:
+      type: object
+      properties:
+        articulo_id: { type: integer, example: 7 }
+        titulo: { type: string, example: 'Equipo conectado al Wi-Fi sin navegación' }
+        similitud: { type: number, minimum: 0, maximum: 1, example: 0.8123 }
+    Calificacion:
+      type: object
+      properties:
+        id: { type: integer }
+        respuesta_id: { type: integer }
+        puntuacion: { type: integer, minimum: 1, maximum: 5 }
+        comentario: { type: string, nullable: true }
+        fecha_calificacion: { type: string }
+    Consulta:
+      type: object
+      properties:
+        consulta_id: { type: integer, example: 31 }
+        incidente_id: { type: integer, example: 151 }
+        estado: { $ref: '#/components/schemas/EstadoConsulta' }
+        pregunta: { type: string }
+        fecha_consulta: { type: string }
+        respuesta:
+          type: object
+          nullable: true
+          properties:
+            id: { type: integer }
+            solucion_sugerida: { type: string }
+            pasos: { type: array, items: { type: string } }
+            fecha_respuesta: { type: string }
+        fuentes: { type: array, items: { $ref: '#/components/schemas/Fuente' } }
+        calificacion: { type: object, nullable: true, allOf: [ { $ref: '#/components/schemas/Calificacion' } ] }
+        mensaje: { type: string, nullable: true }
+
+  examples:
+    AsistenciaRespondida:
+      summary: Respondida (Prueba 1)
+      value:
+        ok: true
+        data:
+          consulta_id: 31
+          incidente_id: 151
+          estado: Respondida
+          pregunta: '¿Qué pasos sigo para recuperar la navegación?'
+          fecha_consulta: '2026-11-30T10:02:11'
+          respuesta:
+            id: 22
+            solucion_sugerida: 'Renovar la concesión DHCP y validar el DNS asignado [Artículo #7].'
+            pasos: ['Ejecutar ipconfig /release y /renew [Artículo #7]', 'Verificar el DNS configurado [Artículo #12]']
+            fecha_respuesta: '2026-11-30T10:02:15'
+          fuentes:
+            - { articulo_id: 7, titulo: 'Equipo conectado al Wi-Fi sin navegación', similitud: 0.8123 }
+            - { articulo_id: 12, titulo: 'Fallo de resolución DNS', similitud: 0.7441 }
+            - { articulo_id: 3, titulo: 'IP duplicada en la red', similitud: 0.6912 }
+          mensaje: null
+    AsistenciaSinResultados:
+      summary: Sin resultados (Prueba 3)
+      value:
+        ok: true
+        data: { consulta_id: 32, incidente_id: 152, estado: Sin resultados, respuesta: null, fuentes: [], mensaje: 'No hay artículos verificados con relevancia suficiente para este incidente. Se recomienda escalar y documentar la solución.' }
+    AsistenciaError:
+      summary: Error (Prueba 8)
+      value:
+        ok: true
+        data: { consulta_id: 33, incidente_id: 151, estado: Error, respuesta: null, fuentes: [], mensaje: 'El servicio de asistencia no está disponible en este momento. Intente nuevamente.' }

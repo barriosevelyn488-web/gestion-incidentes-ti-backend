@@ -1,7 +1,11 @@
 # Contratos REST · v1 (congelados el Día 1)
 
+> **¿Qué es un contrato?** Es el acuerdo de *cómo se piden y cómo se responden los datos* entre el frontend y el backend: ruta, qué se envía y qué llega de vuelta. Si ambas partes lo respetan, cada una puede trabajar por separado y al final todo encaja.
+>
+> **Versión interactiva:** [`openapi.yaml`](openapi.yaml) (Swagger). Con el backend corriendo: **http://localhost:3000/api/docs** (tarea T37). Para verlo sin backend: pegar el archivo en https://editor.swagger.io
+
 > Base URL: `http://localhost:3000/api` · JSON UTF-8 · fechas ISO-8601 (`2026-11-28T14:30:00`) · filtros de fecha `YYYY-MM-DD`.
-> Cualquier cambio se hace por **PR** que modifique este archivo y avise a Allison (ella consume todo).
+> Cualquier cambio se hace por **PR** que modifique este archivo **y** `openapi.yaml`, y avise a Allison (ella consume todo).
 
 ## 0. Convenciones
 
