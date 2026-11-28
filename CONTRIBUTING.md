@@ -64,8 +64,12 @@ Alcances sugeridos: `incidentes`, `articulos`, `asistencia`, `historial`, `anali
 ```bash
 git config --global user.name "Nombre Apellido"
 git config --global user.email "correo-de-tu-cuenta-github@ejemplo.com"   # debe coincidir con GitHub
-git clone https://github.com/barriosevelyn488-web/gestion-incidentes-ti-rag.git
+mkdir incidentes-ti && cd incidentes-ti        # carpeta común: los 2 repos quedan como hermanos
+git clone https://github.com/barriosevelyn488-web/gestion-incidentes-ti-backend.git
+git clone https://github.com/barriosevelyn488-web/gestion-incidentes-ti-frontend.git
 ```
+
+> Mismas reglas en los dos repositorios. Los contratos (`docs/CONTRATOS_API.md`) viven en el backend: si un PR del backend cambia un contrato, se avisa a Allison en el PR y ella ajusta sus mocks.
 
 ## 5. Cierre de cada día (release)
 
