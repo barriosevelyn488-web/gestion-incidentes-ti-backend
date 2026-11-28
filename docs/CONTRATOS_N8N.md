@@ -1,0 +1,212 @@
+# Contratos Express ↔ n8n ↔ Gemini / Qdrant · v1
+
+> Solo **Express** llama a n8n. Solo **n8n** llama a Gemini y Qdrant.
+> Autenticación de webhooks: header `x-webhook-secret: ${N8N_WEBHOOK_SECRET}` (credencial *Header Auth* en el nodo Webhook).
+> Ambos webhooks usan **Respond to Webhook** y siempre responden HTTP 200 con `ok: true|false` (salvo 401 por secreto inválido).
+
+## 1. Parámetros fijos del modelo vectorial
+
+| Parámetro | Valor | Dónde se configura |
+|---|---|---|
+| Modelo de embeddings | `gemini-embedding-2` | `GEMINI_EMBED_MODEL` |
+| Dimensión | **768** (`outputDimensionality`) | `GEMINI_EMBED_DIM` y `size` de la colección |
+| Distancia | `Cosine` | Colección Qdrant |
+| Colección | `kb_articulos` | `QDRANT_COLLECTION` |
+| Point ID | `articulo_id` (entero de MySQL) | Flujo 1 |
+| Texto de documento | `title: {titulo} \| text: Problema: … Síntomas: … Causa: … Solución: …` | Flujo 1 |
+| Texto de consulta | `task: question answering \| query: {titulo}. {descripcion}. {pregunta}` | Flujo 2 |
+| top_k | `RAG_TOP_K` (5) | Express → body |
+| Umbral | `RAG_SCORE_THRESHOLD` (inicial 0.60, calibrado en T36) | Express → body |
+
+> Los prefijos `title: … | text: …` y `task: question answering | query: …` son los mismos usados en clase con Gemini Embedding 2: mejoran la separación entre documentos y preguntas.
+
+### Crear la colección (una vez, T12)
+
+```http
+PUT http://localhost:6333/collections/kb_articulos
+Content-Type: application/json
+
+{ "vectors": { "size": 768, "distance": "Cosine" } }
+```
+```http
+PUT http://localhost:6333/collections/kb_articulos/index
+Content-Type: application/json
+
+{ "field_name": "activo", "field_schema": "bool" }
+```
+
+---
+
+## 2. Flujo 1 · `POST /webhook/kb-index` (RF03)
+
+### Request (Express → n8n)
+
+```json
+{
+  "operacion": "sync",
+  "articulos": [
+    {
+      "id": 7,
+      "titulo": "Equipo conectado al Wi-Fi sin navegación",
+      "problema": "El equipo muestra conexión Wi-Fi pero no carga páginas",
+      "sintomas": "Ícono con advertencia, ping a 8.8.8.8 falla",
+      "causa": "Concesión DHCP vencida o DNS incorrecto",
+      "solucion": "1. ipconfig /release 2. ipconfig /renew 3. ipconfig /flushdns ...",
+      "categoria": "Conectividad",
+      "estado": "Activo",
+      "verificado": true
+    }
+  ]
+}
+```
+
+### Nodos
+
+| # | Nodo | Tipo | Configuración clave |
+|---|---|---|---|
+| 1 | Webhook KB Index | Webhook | POST `kb-index`, Header Auth, Respond: *Using Respond to Webhook node* |
+| 2 | Normalizar lote | Code | Convierte `articulos[]` en ítems; arma `texto`; `indexable = estado==='Activo' && verificado===true` |
+| 3 | ¿Indexable? | IF | `{{ $json.indexable }}` es true |
+| 4a | Gemini Embedding | HTTP Request | POST `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent` · credencial Header Auth `x-goog-api-key` · Retry 3 · Timeout 10 s · *On Error: Continue (error output)* |
+| 5a | ¿Vector 768? | IF | `{{ $json.embedding.values.length === 768 }}` |
+| 6a | Qdrant Upsert | HTTP Request | PUT `{{$env.QDRANT_URL}}/collections/kb_articulos/points?wait=true` |
+| 4b | Qdrant Delete | HTTP Request | POST `{{$env.QDRANT_URL}}/collections/kb_articulos/points/delete?wait=true` body `{ "points": [id] }` |
+| 7 | Resumen | Code / Aggregate | Cuenta indexados, eliminados, errores |
+| 8 | Respond | Respond to Webhook | JSON de respuesta |
+| E | Formatear error | Set | Junta salidas de error → `{ ok:false, estado:"Error", etapa, detalle }` |
+
+### Body Gemini (4a)
+
+```json
+{
+  "model": "models/gemini-embedding-2",
+  "content": { "parts": [ { "text": "={{ $json.texto }}" } ] },
+  "outputDimensionality": 768
+}
+```
+
+### Body Qdrant Upsert (6a) — idempotente: mismo `id` ⇒ se sobrescribe, nunca se duplica
+
+```json
+{
+  "points": [ {
+    "id": 7,
+    "vector": [0.0123, -0.0456, "... 768 valores ..."],
+    "payload": {
+      "articulo_id": 7, "titulo": "...", "categoria": "Conectividad",
+      "problema": "...", "sintomas": "...", "causa": "...", "solucion": "...",
+      "activo": true, "indexado_en": "2026-11-29T11:02:10Z"
+    }
+  } ]
+}
+```
+
+### Response (n8n → Express)
+
+```json
+{ "ok": true, "indexados": 22, "eliminados": 3, "errores": [] }
+```
+```json
+{ "ok": false, "estado": "Error", "etapa": "embedding", "detalle": "401 API key not valid" }
+```
+
+**Verificación (rúbrica R2):** reindexar 2 veces seguidas → `GET /collections/kb_articulos` → `points_count` = artículos `Activo` + `verificado` en MySQL (no se duplica).
+
+---
+
+## 3. Flujo 2 · `POST /webhook/rag-assist` (RF04 + RF05)
+
+### Request (Express → n8n)
+
+```json
+{
+  "consulta_id": 31,
+  "incidente_id": 151,
+  "titulo": "Sin acceso a internet en piso 2",
+  "descripcion": "El Wi-Fi conecta pero no navega desde las 8:00",
+  "pregunta": "¿Qué pasos sigo para recuperar la navegación?",
+  "top_k": 5,
+  "score_threshold": 0.60
+}
+```
+
+### Nodos
+
+| # | Nodo | Tipo | Configuración clave |
+|---|---|---|---|
+| 1 | Webhook RAG | Webhook | POST `rag-assist`, Header Auth |
+| 2 | Preparar consulta | Set/Code | Defaults `top_k=5`, `score_threshold`; `texto_consulta`; `valido = texto no vacío` |
+| 3 | ¿Válido? | IF | false → Error `INVALID_INPUT` |
+| 4 | Gemini Embedding consulta | HTTP Request | Igual que Flujo 1 con texto de consulta · Timeout 8 s · Retry 2 · error output |
+| 5 | Qdrant Search | HTTP Request | POST `{{$env.QDRANT_URL}}/collections/kb_articulos/points/search` · Timeout 5 s · error output |
+| 6 | ¿Hay resultados? | IF | `{{ $json.result.length > 0 }}` |
+| 7a | Sin resultados | Set | `{ ok:true, estado:"Sin resultados", fuentes:[], meta:{ llm_invocado:false } }` → Respond |
+| 7b | Construir contexto | Code | Bloques `[Artículo #id · score]` con problema/síntomas/causa/solución; array `fuentes` desde el payload de Qdrant |
+| 8b | Gemini genera | Google Gemini (Message a model) o HTTP | Modelo `{{$env.GEMINI_CHAT_MODEL}}`, temperatura 0.1, system prompt estricto, salida JSON |
+| 9b | Validar respuesta | Code | Parsear JSON; quitar ids no recuperados; `SIN_INFORMACION` → Sin resultados; texto vacío → Error |
+| 10 | Respond | Respond to Webhook | JSON final |
+| E | Formatear error | Code | Ramas de error de 4, 5, 8b, 9b → `{ ok:false, estado:"Error", codigo_error, mensaje }` |
+
+### Body Qdrant Search (5)
+
+```json
+{
+  "vector": "={{ $json.embedding.values }}",
+  "limit": 5,
+  "score_threshold": 0.60,
+  "with_payload": true,
+  "with_vector": false,
+  "filter": { "must": [ { "key": "activo", "match": { "value": true } } ] }
+}
+```
+Qdrant devuelve **solo** puntos con `score ≥ score_threshold`, ordenados de mayor a menor, máximo `limit`.
+
+### System prompt (8b) · mínimo obligatorio
+
+```
+Eres un asistente de soporte técnico. Reglas:
+1. Usa EXCLUSIVAMENTE la información de los artículos del CONTEXTO.
+2. No inventes comandos, rutas, políticas ni pasos que no estén en el contexto.
+3. Cita cada paso con [Artículo #id].
+4. Si el contexto no resuelve el incidente responde exactamente: SIN_INFORMACION
+5. Responde SOLO en JSON: {"solucion_sugerida": string, "pasos": string[], "fuentes_usadas": number[]}
+```
+
+### Response (n8n → Express)
+
+```json
+{
+  "ok": true,
+  "estado": "Respondida",
+  "solucion_sugerida": "Renovar la concesión DHCP y validar el DNS [Artículo #7].",
+  "pasos": ["Ejecutar ipconfig /release y /renew [Artículo #7]", "..."],
+  "fuentes": [
+    { "articulo_id": 7,  "titulo": "Equipo conectado al Wi-Fi sin navegación", "score": 0.8123 },
+    { "articulo_id": 12, "titulo": "Fallo de resolución DNS", "score": 0.7441 }
+  ],
+  "meta": { "top_k": 5, "score_threshold": 0.60, "recuperadas": 2, "llm_invocado": true }
+}
+```
+```json
+{ "ok": true, "estado": "Sin resultados", "fuentes": [], "meta": { "recuperadas": 0, "llm_invocado": false } }
+```
+```json
+{ "ok": false, "estado": "Error", "codigo_error": "EMBEDDING_ERROR", "mensaje": "401 API key not valid" }
+```
+`codigo_error` ∈ `INVALID_INPUT`, `EMBEDDING_ERROR`, `VECTOR_DB_ERROR`, `LLM_ERROR`, `INVALID_LLM_OUTPUT`.
+
+### Qué hace Express con la respuesta
+
+| Respuesta n8n | Estado final de `consultas_ia` | Se guarda |
+|---|---|---|
+| `ok:true, Respondida` y ≥1 fuente válida en MySQL | `Respondida` | `respuestas_ia` + `fuentes_respuesta` (similitud = score) |
+| `ok:true, Respondida` pero 0 fuentes válidas en MySQL | `Sin resultados` | — |
+| `ok:true, Sin resultados` | `Sin resultados` | — |
+| `ok:false` / timeout / red | `Error` | — (se registra en log) |
+
+## 4. Exportación segura de workflows
+
+1. Usar credenciales (Header Auth) — nunca escribir la clave en headers manuales ni en `?key=`.
+2. Antes de exportar: *Unpin* datos de prueba (`"pinData": {}`).
+3. Exportar a `n8n/workflows/01_indexacion_kb.json`, `02_asistente_rag.json`, `99_error_handler.json`.
+4. `git grep -n "AIza"` debe devolver 0 resultados.
