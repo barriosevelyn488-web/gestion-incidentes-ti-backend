@@ -1,0 +1,116 @@
+# Documento de pruebas funcionales (10 obligatorias)
+
+> Ejecutar el Día 3 (T37–T39). Evidencias en `docs/pruebas/PXX_*.png`. Estado: Pendiente · Aprobada · Fallida.
+
+| ID | Prueba | RF | Responsable | Estado |
+|---|---|---|---|---|
+| P01 | Incidente de conectividad a internet con soluciones RAG | RF04-RF05 | Majo | Pendiente |
+| P02 | Error de ejecución en una aplicación | RF04 | Majo | Pendiente |
+| P03 | Incidente sin información en la KB (no inventa) | RF05 | Majo | Pendiente |
+| P04 | Filtro por categoría coincide con la BD | RF01 | Allison | Pendiente |
+| P05 | Evolución semanal comprobada con SQL | RF06-RF07 | Evelyn | Pendiente |
+| P06 | Desactivar un artículo y verificar exclusión | RF02-RF03 | Majo | Pendiente |
+| P07 | Descripción vacía no ejecuta el flujo | RF04 | Evelyn | Pendiente |
+| P08 | Fallo simulado del servicio de embeddings | RF04-RF08 | Majo | Pendiente |
+| P09 | Historial de asistencias de un incidente | RF08 | Allison | Pendiente |
+| P10 | Calificar una respuesta y verificar persistencia | RF08 | Allison | Pendiente |
+
+## P01 · Incidente de conectividad a internet con soluciones RAG
+
+- **RF:** RF04-RF05 · **Responsable:** Majo
+- **Pasos:** Registrar incidente 'Sin acceso a internet en piso 2, el Wi-Fi conecta pero no navega' → Consultar asistente.
+- **Resultado esperado:** Estado Respondida; 3-5 fuentes de categoría Conectividad con similitud ≥ umbral; pasos citan solo esas fuentes.
+- **Evidencia requerida:** Captura UI + JSON + filas en consultas_ia/fuentes_respuesta
+- **Resultado obtenido:** _(completar)_
+- **Evidencias:** `docs/pruebas/P01_*.png`
+- **Estado:** Pendiente
+
+## P02 · Error de ejecución en una aplicación
+
+- **RF:** RF04 · **Responsable:** Majo
+- **Pasos:** Consultar 'El ERP muestra error al ejecutar el módulo de facturación y se cierra'.
+- **Resultado esperado:** Artículos recuperados de Aplicaciones/Software coherentes; se muestran títulos y similitudes.
+- **Evidencia requerida:** Captura + respuesta de Qdrant en ejecución de n8n
+- **Resultado obtenido:** _(completar)_
+- **Evidencias:** `docs/pruebas/P02_*.png`
+- **Estado:** Pendiente
+
+## P03 · Incidente sin información en la KB (no inventa)
+
+- **RF:** RF05 · **Responsable:** Majo
+- **Pasos:** Consultar algo fuera de la KB, p. ej. 'La máquina de café del lobby no calienta el agua'.
+- **Resultado esperado:** Estado Sin resultados, fuentes vacías, mensaje de ausencia de información; meta.llm_invocado=false.
+- **Evidencia requerida:** Captura UI + ejecución n8n (rama sin resultados)
+- **Resultado obtenido:** _(completar)_
+- **Evidencias:** `docs/pruebas/P03_*.png`
+- **Estado:** Pendiente
+
+## P04 · Filtro por categoría coincide con la BD
+
+- **RF:** RF01 · **Responsable:** Allison
+- **Pasos:** UI: filtrar incidentes por Conectividad. Workbench: SELECT COUNT(*) FROM incidentes WHERE categoria_id = X.
+- **Resultado esperado:** Total de la UI (meta.total) = COUNT del SQL.
+- **Evidencia requerida:** Captura UI + captura Workbench lado a lado
+- **Resultado obtenido:** _(completar)_
+- **Evidencias:** `docs/pruebas/P04_*.png`
+- **Estado:** Pendiente
+
+## P05 · Evolución semanal comprobada con SQL
+
+- **RF:** RF06-RF07 · **Responsable:** Evelyn
+- **Pasos:** Dashboard: gráfico de tendencia semanal. Workbench: ejecutar ind3_tendencia.sql con los mismos filtros.
+- **Resultado esperado:** Cada punto del gráfico = fila del SQL.
+- **Evidencia requerida:** Captura gráfico + resultado SQL
+- **Resultado obtenido:** _(completar)_
+- **Evidencias:** `docs/pruebas/P05_*.png`
+- **Estado:** Pendiente
+
+## P06 · Desactivar un artículo y verificar exclusión
+
+- **RF:** RF02-RF03 · **Responsable:** Majo
+- **Pasos:** Identificar artículo que salió en P01 → PATCH estado Inactivo → repetir la consulta de P01.
+- **Resultado esperado:** El artículo ya no aparece como fuente; GET point en Qdrant → 404; en MySQL estado='Inactivo'.
+- **Evidencia requerida:** Capturas antes/después + Qdrant
+- **Resultado obtenido:** _(completar)_
+- **Evidencias:** `docs/pruebas/P06_*.png`
+- **Estado:** Pendiente
+
+## P07 · Descripción vacía no ejecuta el flujo
+
+- **RF:** RF04 · **Responsable:** Evelyn
+- **Pasos:** POST /api/incidentes/:id/asistencia con incidente de descripción vacía (o pregunta solo espacios).
+- **Resultado esperado:** HTTP 400; 0 filas nuevas en consultas_ia; 0 ejecuciones nuevas en n8n.
+- **Evidencia requerida:** Postman + COUNT antes/después + lista de ejecuciones n8n
+- **Resultado obtenido:** _(completar)_
+- **Evidencias:** `docs/pruebas/P07_*.png`
+- **Estado:** Pendiente
+
+## P08 · Fallo simulado del servicio de embeddings
+
+- **RF:** RF04-RF08 · **Responsable:** Majo
+- **Pasos:** En n8n cambiar la credencial Gemini a una clave inválida (o docker compose stop n8n) → consultar asistente → restaurar.
+- **Resultado esperado:** Consulta registrada con estado Error; UI muestra mensaje y botón reintentar; la app no se cae.
+- **Evidencia requerida:** Captura UI + fila consultas_ia estado Error + ejecución n8n fallida
+- **Resultado obtenido:** _(completar)_
+- **Evidencias:** `docs/pruebas/P08_*.png`
+- **Estado:** Pendiente
+
+## P09 · Historial de asistencias de un incidente
+
+- **RF:** RF08 · **Responsable:** Allison
+- **Pasos:** Abrir incidente con ≥2 consultas → sección Historial.
+- **Resultado esperado:** Lista con pregunta, fecha, estado, respuesta, fuentes con similitud y calificación.
+- **Evidencia requerida:** Captura UI + SELECT de consultas_ia por incidente
+- **Resultado obtenido:** _(completar)_
+- **Evidencias:** `docs/pruebas/P09_*.png`
+- **Estado:** Pendiente
+
+## P10 · Calificar una respuesta y verificar persistencia
+
+- **RF:** RF08 · **Responsable:** Allison
+- **Pasos:** Calificar 4 estrellas con comentario → recargar página → SELECT * FROM calificaciones WHERE respuesta_id = X.
+- **Resultado esperado:** La calificación persiste tras recargar y existe en BD; segunda calificación → 409.
+- **Evidencia requerida:** Captura UI + Workbench
+- **Resultado obtenido:** _(completar)_
+- **Evidencias:** `docs/pruebas/P10_*.png`
+- **Estado:** Pendiente
