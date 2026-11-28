@@ -19,7 +19,7 @@
 
 | # | Decisión | Por qué |
 |---|---|---|
-| ADR-01 | **Monorepo** con carpetas por componente | Un solo historial de commits/PRs evaluable, contratos versionados junto al código, `AI_USAGE.md` y `docker-compose.yml` en la raíz como pide el documento. La propiedad por carpeta se controla con `CODEOWNERS` y revisión obligatoria. |
+| ADR-01 | **Dos repositorios**: `gestion-incidentes-ti-frontend` (Allison) y `gestion-incidentes-ti-backend` (Evelyn + Majo: Express, MySQL, n8n, compose) | Propiedad clara por equipo y experiencia previa. n8n vive en el backend porque solo Express lo consume, comparte secretos y `docker-compose`. Ambos repos tienen `AI_USAGE.md` en la raíz. Los contratos viven en `backend/docs` y son la única fuente de verdad. El compose del backend construye el frontend desde la carpeta hermana `../gestion-incidentes-ti-frontend`. |
 | ADR-02 | **Contract-First** | Los contratos (`CONTRATOS_API.md`, `CONTRATOS_N8N.md`) se congelan el Día 1. Allison trabaja con mocks idénticos al contrato mientras el backend se construye. |
 | ADR-03 | **MySQL 8 + SQL puro** (`mysql2/promise`, placeholders `?`) | Consultas analíticas visibles y verificables en Workbench (requisito RF07: cifras verificables). Previene inyección SQL. |
 | ADR-04 | **Express es la pasarela única** | Regla de negocio: el frontend no conoce n8n/Qdrant/Gemini. Express valida antes de llamar a n8n y persiste todo el historial. |
@@ -124,10 +124,10 @@ backend/
 { "ok": false, "error": { "code": "VALIDATION_ERROR", "message": "La descripción es obligatoria", "details": [ { "field": "descripcion", "message": "No puede estar vacía" } ] } }
 ```
 
-## 6. Frontend · estructura
+## 6. Frontend · estructura (repo `gestion-incidentes-ti-frontend`)
 
 ```
-frontend/
+gestion-incidentes-ti-frontend/
 ├── index.html                 Dashboard RF07
 ├── pages/
 │   ├── incidentes.html        RF01 listado, filtros, registro, estado
@@ -174,6 +174,8 @@ frontend/
 | `qdrant` | `qdrant/qdrant` | `6333:6333` | `qdrant_storage:/qdrant/storage` | — |
 | `n8n` | `n8nio/n8n` | `5678:5678` | `n8n_data:/home/node/.n8n`, `./n8n/workflows:/files/workflows` | qdrant |
 | `backend` | build `./backend` | `3000:3000` | — | mysql (healthy), n8n |
-| `frontend` | build `./frontend` (nginx) | `8080:80` | — | backend |
+| `frontend` | build `../gestion-incidentes-ti-frontend` (nginx) | `8080:80` | — | backend |
+
+> Requisito: clonar los dos repos como carpetas hermanas. Para trabajar solo en el backend: `docker compose up -d mysql qdrant n8n backend`.
 
 > Los scripts de `database/` se ejecutan en orden alfabético **solo la primera vez** que se crea el volumen. Para recargar: `docker compose down -v` (borra datos).

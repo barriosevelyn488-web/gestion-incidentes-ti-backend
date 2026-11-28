@@ -36,16 +36,22 @@ flowchart TD
 
 Detalle completo: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md)
 
-## 3. Estructura del monorepo
+## 3. Repositorios del proyecto
+
+El proyecto vive en **dos repositorios** que se conectan por la API REST (contratos en `docs/`):
+
+| Repositorio | Responsables | Contenido |
+|---|---|---|
+| [gestion-incidentes-ti-frontend](https://github.com/barriosevelyn488-web/gestion-incidentes-ti-frontend) | Allison | HTML, CSS, JS (ESM), Chart.js, mocks, nginx |
+| **gestion-incidentes-ti-backend** (este) | Evelyn + Majo | Express, MySQL, n8n, Docker Compose de todo el sistema, documentación técnica |
 
 ```
-gestion-incidentes-ti-rag/
-├── frontend/      → Allison   · HTML, CSS, JS (ESM), Chart.js, mocks
+gestion-incidentes-ti-backend/
 ├── backend/       → Evelyn    · Express por capas (Majo: módulo articulos + endpoints analítica 3/5/6)
 ├── database/      → Evelyn (esquema) · Majo (semillas) · ambas (consultas analíticas)
 ├── n8n/           → Majo      · workflows JSON exportados + evaluación RAG
-├── docs/          → Equipo    · contratos, arquitectura, pruebas, informe, diagramas, Postman
-├── docker-compose.yml         · (T11/T25/T35 · Evelyn)
+├── docs/          → Equipo    · contratos (fuente de verdad para el frontend), arquitectura, pruebas, informe, diagramas, Postman
+├── docker-compose.yml         · levanta mysql, qdrant, n8n, backend y el frontend (repo hermano)
 ├── .env.example               · variables documentadas (sin secretos)
 ├── AI_USAGE.md                · uso de IA (obligatorio)
 └── CONTRIBUTING.md            · ramas, commits, PRs y ciclo diario
@@ -67,10 +73,13 @@ gestion-incidentes-ti-rag/
 ## 5. Puesta en marcha (se completa en T48)
 
 ```bash
-git clone https://github.com/barriosevelyn488-web/gestion-incidentes-ti-rag.git
-cd gestion-incidentes-ti-rag
+# Los dos repos deben quedar como carpetas hermanas
+mkdir incidentes-ti && cd incidentes-ti
+git clone https://github.com/barriosevelyn488-web/gestion-incidentes-ti-backend.git
+git clone https://github.com/barriosevelyn488-web/gestion-incidentes-ti-frontend.git
+cd gestion-incidentes-ti-backend
 cp .env.example .env          # completar valores reales (nunca subir .env)
-docker compose up -d          # mysql, qdrant, n8n, backend, frontend
+docker compose up -d --build  # mysql, qdrant, n8n, backend y frontend (../gestion-incidentes-ti-frontend)
 # n8n → http://localhost:5678 → importar n8n/workflows/*.json y crear credenciales (ver n8n/README.md)
 curl -X POST http://localhost:3000/api/articulos/reindexar
 # App → http://localhost:8080
@@ -96,6 +105,6 @@ curl -X POST http://localhost:3000/api/articulos/reindexar
 
 | Integrante | Rol | Carpetas principales |
 |---|---|---|
-| Allison | Frontend completo (RF01, RF02, RF05/RF08 UI, RF07) | `frontend/` |
+| Allison | Frontend completo (RF01, RF02, RF05/RF08 UI, RF07) | repo `gestion-incidentes-ti-frontend` |
 | Evelyn | Backend core, BD, orquestación Express ↔ n8n, analítica 1/2/4/7, Docker | `backend/`, `database/01_schema.sql`, `docker-compose.yml` |
 | Majo | n8n + Qdrant + Gemini (RF03–RF05), RF02 backend, semillas, analítica 3/5/6 | `n8n/`, `backend/src/modules/articulos`, `database/0[2-4]_seed_*.sql` |

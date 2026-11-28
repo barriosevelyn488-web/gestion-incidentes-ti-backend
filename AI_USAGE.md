@@ -22,7 +22,7 @@
 
 | Decisión | Alternativas evaluadas | Justificación | Responsable |
 |---|---|---|---|
-| Monorepo único | 2 repos (front/back) · 3 repos | Un solo historial evaluable, contratos versionados junto al código, un `docker-compose` | Equipo |
+| 2 repositorios: frontend (Allison) y backend + n8n (Evelyn, Majo) | Monorepo · 3 repos | Propiedad clara por equipo, experiencia previa del equipo; n8n va con el backend porque solo Express lo consume y comparte compose y secretos | Equipo |
 | MySQL 8 + `mysql2` (SQL puro) | PostgreSQL + `pg` | Permitido por el documento, dominio previo con Workbench | Evelyn |
 | `gemini-embedding-2` a 768 dimensiones, distancia Coseno | 1536 / 3072 dimensiones | Recomendado por la documentación de Gemini, menor peso en n8n/Qdrant | Majo |
 | Umbral de similitud configurable (`RAG_SCORE_THRESHOLD`) | Valor fijo en el código | Se calibra con la evaluación de `docs/EVALUACION_RAG.md` | Majo |
