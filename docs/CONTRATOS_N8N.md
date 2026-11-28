@@ -2,6 +2,7 @@
 
 > Solo **Express** llama a n8n. Solo **n8n** llama a Gemini y Qdrant.
 > Autenticación de webhooks: header `x-webhook-secret: ${N8N_WEBHOOK_SECRET}` (credencial *Header Auth* en el nodo Webhook).
+> En producción n8n corre con el **repo base del profe** y se publica con **ngrok**: Express agrega además `ngrok-skip-browser-warning: true`. Ver [DESPLIEGUE.md](DESPLIEGUE.md).
 > Ambos webhooks usan **Respond to Webhook** y siempre responden HTTP 200 con `ok: true|false` (salvo 401 por secreto inválido).
 
 ## 1. Parámetros fijos del modelo vectorial

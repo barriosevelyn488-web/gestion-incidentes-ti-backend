@@ -70,7 +70,11 @@ gestion-incidentes-ti-backend/
 | RF07 | Dashboard | — | `index.html` + Chart.js | — |
 | RF08 | Historial y evaluación | `*/historial` (Evelyn) | historial + estrellas | — |
 
-## 5. Puesta en marcha (se completa en T48)
+## 5. Puesta en marcha
+
+**Producción** (lo que abre el profe): frontend y backend en **Vercel**, MySQL en **Aiven**, n8n + Qdrant con el **repo base del profe** publicado con **ngrok**. Guía completa: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
+
+**Local** (todo en tu PC):
 
 ```bash
 # Los dos repos deben quedar como carpetas hermanas
@@ -92,7 +96,8 @@ curl -X POST http://localhost:3000/api/articulos/reindexar
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Flujo Git, convención de commits, PRs, ciclo diario |
 | [docs/ESTRUCTURA.md](docs/ESTRUCTURA.md) | **Árbol de archivos con dueña de cada uno** |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Componentes, decisiones (ADR), secuencias, estructura por capas |
-| [docs/openapi.yaml](docs/openapi.yaml) | Swagger (también en http://localhost:3000/api/docs) |
+| [backend/src/docs/openapi.yaml](backend/src/docs/openapi.yaml) | Swagger (también en http://localhost:3000/api/docs) |
+| [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) | **Local y producción: Aiven, Vercel, n8n + ngrok, conexión de todas las partes** |
 | [docs/CONTRATOS_API.md](docs/CONTRATOS_API.md) | Endpoints REST con ejemplos JSON |
 | [docs/CONTRATOS_N8N.md](docs/CONTRATOS_N8N.md) | Webhooks Express ↔ n8n, Gemini y Qdrant |
 | [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md) | 8 entidades, reglas de integridad e índices |
