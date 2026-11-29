@@ -1,0 +1,26 @@
+# Propiedad por área en gestion-incidentes-ti-backend
+* @barriosevelyn488-web
+
+# Áreas de Majo (n8n, semillas SQL, módulo artículos y analítica 3/5/6)
+/n8n/ @MariaJoseMontepequeZet
+/database/02_seed_catalogos.sql @MariaJoseMontepequeZet
+/database/03_seed_articulos.sql @MariaJoseMontepequeZet
+/database/04_seed_incidentes.sql @MariaJoseMontepequeZet
+/database/scripts/ @MariaJoseMontepequeZet
+/database/verificacion/ @MariaJoseMontepequeZet
+/database/analitica/ind3_tendencia.sql @MariaJoseMontepequeZet
+/database/analitica/ind5_tiempo_resolucion.sql @MariaJoseMontepequeZet
+/database/analitica/ind6_categoria_recurrente.sql @MariaJoseMontepequeZet
+/backend/src/routes/articulos.routes.js @MariaJoseMontepequeZet
+/backend/src/validators/articulos.validator.js @MariaJoseMontepequeZet
+/backend/src/controllers/articulos.controller.js @MariaJoseMontepequeZet
+/backend/src/services/articulos.service.js @MariaJoseMontepequeZet
+/backend/src/services/indexacion.service.js @MariaJoseMontepequeZet
+/backend/src/models/articulo.model.js @MariaJoseMontepequeZet
+/backend/src/routes/tendencias.routes.js @MariaJoseMontepequeZet
+/backend/src/controllers/tendencias.controller.js @MariaJoseMontepequeZet
+/backend/src/services/tendencias.service.js @MariaJoseMontepequeZet
+/backend/src/models/tendencias.model.js @MariaJoseMontepequeZet
+/docs/CONTRATOS_N8N.md @MariaJoseMontepequeZet
+/docs/DATOS_SEMILLA.md @MariaJoseMontepequeZet
+/docs/EVALUACION_RAG.md @MariaJoseMontepequeZet
