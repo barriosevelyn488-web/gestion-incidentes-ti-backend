@@ -1,2 +1,25 @@
-// [Evelyn · T29 · Historial de consultas y calificación (RF08)]
-// Archivo planificado en la arquitectura. Lo implementa su responsable en su rama feature/*.
+// [Evelyn · T29 · Rutas de historial de consultas y calificaciones (RF08)]
+import { Router } from 'express';
+import {
+  getConsultaPorId,
+  getConsultasDeIncidente,
+  postCalificacionRespuesta,
+} from '../controllers/historial.controller.js';
+import { validarCampos } from '../middlewares/validate.js';
+import {
+  validarCalificacionRespuesta,
+  validarIdParam,
+} from '../validators/historial.validator.js';
+
+const router = Router();
+
+router.get('/incidentes/:id/consultas', validarIdParam, validarCampos, getConsultasDeIncidente);
+router.get('/consultas/:id', validarIdParam, validarCampos, getConsultaPorId);
+router.post(
+  '/respuestas/:id/calificacion',
+  validarCalificacionRespuesta,
+  validarCampos,
+  postCalificacionRespuesta,
+);
+
+export default router;
