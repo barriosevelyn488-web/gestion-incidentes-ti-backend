@@ -1,2 +1,10 @@
-// [Evelyn · T09 · Error con código HTTP: new AppError(404, 'NOT_FOUND', 'No existe')]
-// Archivo planificado en la arquitectura. Lo implementa su responsable en su rama feature/*.
+// [Evelyn · T09 · Error de aplicación con código HTTP y formato del contrato]
+export class AppError extends Error {
+  constructor(status, code, message, details = []) {
+    super(message);
+    this.name = 'AppError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
