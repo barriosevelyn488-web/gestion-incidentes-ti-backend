@@ -1,2 +1,132 @@
-# [Evelyn · T11·T25·T35 · Levanta mysql, qdrant, n8n, backend y frontend (repo hermano)]
-# Archivo planificado en la arquitectura. Lo implementa su responsable en su rama.
+# [Evelyn · T11·T25·T35 · Orquestación completa: MySQL 8, Qdrant, n8n, Backend Express y Frontend]
+# Requisito para el servicio frontend: tener clonado ../gestion-incidentes-ti-frontend como carpeta hermana.
+
+name: gestion-incidentes-ti
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: incidentes-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=-06:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_local_123}
+      MYSQL_DATABASE: ${DB_NAME:-gestion_incidentes_ti}
+      MYSQL_USER: ${DB_USER:-incidentes_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-incidentes_local_123}
+      TZ: ${GENERIC_TIMEZONE:-America/Guatemala}
+    ports:
+      - "${MYSQL_HOST_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u $$MYSQL_USER --password=$$MYSQL_PASSWORD --silent"]
+      interval: 8s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - incidentes_net
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: incidentes-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    networks:
+      - incidentes_net
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: incidentes-n8n
+    restart: unless-stopped
+    depends_on:
+      - qdrant
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: http://n8n:5678/
+      N8N_EDITOR_BASE_URL: http://localhost:5678/
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-clave_cifrado_local_cambiar_en_env_32c}
+      N8N_SECURE_COOKIE: "false"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: ${N8N_BLOCK_ENV_ACCESS_IN_NODE:-false}
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-America/Guatemala}
+      TZ: ${GENERIC_TIMEZONE:-America/Guatemala}
+      QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-kb_articulos}
+      GEMINI_EMBED_MODEL: ${GEMINI_EMBED_MODEL:-gemini-embedding-2}
+      GEMINI_EMBED_DIM: ${GEMINI_EMBED_DIM:-768}
+      GEMINI_CHAT_MODEL: ${GEMINI_CHAT_MODEL:-gemini-3.6-flash}
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/files/workflows:ro
+    networks:
+      - incidentes_net
+
+  backend:
+    build:
+      context: ./backend
+    container_name: incidentes-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      n8n:
+        condition: service_started
+    environment:
+      PORT: 3000
+      NODE_ENV: ${NODE_ENV:-development}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080,http://127.0.0.1:5500}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-gestion_incidentes_ti}
+      DB_USER: ${DB_USER:-incidentes_app}
+      DB_PASSWORD: ${DB_PASSWORD:-incidentes_local_123}
+      DB_SSL: "false"
+      N8N_BASE_URL: ${N8N_BASE_URL:-http://n8n:5678}
+      N8N_WEBHOOK_KB_INDEX: ${N8N_WEBHOOK_KB_INDEX:-/webhook/kb-index}
+      N8N_WEBHOOK_RAG: ${N8N_WEBHOOK_RAG:-/webhook/rag-assist}
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-secreto_local_cambiar_en_env}
+      N8N_TIMEOUT_MS: ${N8N_TIMEOUT_MS:-30000}
+      RAG_TOP_K: ${RAG_TOP_K:-5}
+      RAG_SCORE_THRESHOLD: ${RAG_SCORE_THRESHOLD:-0.60}
+    ports:
+      - "${PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - incidentes_net
+
+  frontend:
+    build:
+      context: ../gestion-incidentes-ti-frontend
+    container_name: incidentes-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    networks:
+      - incidentes_net
+
+volumes:
+  mysql_data:
+  qdrant_storage:
+  n8n_data:
+
+networks:
+  incidentes_net:
+    driver: bridge
