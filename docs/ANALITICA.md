@@ -57,3 +57,9 @@ Para los porcentajes por grupo (Ind 1, 2, 7) usar la función ventana `SUM(COUNT
 ## 5. Informe
 
 Ver [INFORME_ANALITICA.md](INFORME_ANALITICA.md): por indicador → consulta, resultado real, gráfico, interpretación; y ≥ 3 conclusiones con la cifra que las respalda.
+
+## 6. Decisiones de los indicadores 3, 5 y 6
+
+- **Ind 3:** `inicio` es la primera fecha con incidentes del periodo, no necesariamente el lunes. `variacion` es la diferencia en cantidad con la fila anterior y la primera queda en `NULL`. Los periodos sin incidentes no aparecen, así que con filtros la fila anterior puede no ser la semana o el día inmediato. La primera y la última semana pueden ser parciales según los datos.
+- **Ind 5:** solo incidentes `Resuelto` o `Cerrado`; se agrupan por la fecha de creación, igual que el resto de filtros.
+- **Ind 6:** las categorías empatadas comparten posición (`DENSE_RANK`); los títulos empatados se ordenan alfabéticamente y solo salen 3 por categoría (`ROW_NUMBER`). Una sola consulta devuelve las categorías y sus problemas; `posicion_categoria = 1` es la categoría más recurrente.
