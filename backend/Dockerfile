@@ -1,2 +1,17 @@
-# [Evelyn · T25 · Imagen node:22-alpine del API]
-# Archivo planificado en la arquitectura. Lo implementa su responsable en su rama.
+# [Evelyn · T25 · Imagen Node.js 22 ligera para el API Express]
+FROM node:22-alpine
+
+WORKDIR /app
+
+COPY package.json package-lock.json* ./
+RUN npm install --omit=dev && npm cache clean --force
+
+COPY src ./src
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+USER node
+EXPOSE 3000
+
+CMD ["node", "src/server.js"]
