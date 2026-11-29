@@ -58,3 +58,12 @@ export const validarArticulo = [
 ];
 
 export const validarEdicionArticulo = [...validarIdArticulo, ...validarArticulo];
+
+export const validarEstadoArticulo = [
+  ...validarIdArticulo,
+  body('estado').isIn(ESTADOS_ARTICULO).withMessage(MENSAJE_ESTADO),
+  body('verificado')
+    .optional()
+    .isBoolean({ strict: true })
+    .withMessage('verificado debe ser true o false'),
+];

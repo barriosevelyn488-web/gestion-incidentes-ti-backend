@@ -96,3 +96,20 @@ export async function actualizarArticulo(id, articulo) {
     [...valoresArticulo(articulo), id],
   );
 }
+
+export async function actualizarEstadoArticulo(id, { estado, verificado }) {
+  await pool.query(
+    'UPDATE articulos_conocimiento SET estado = ?, verificado = ? WHERE id = ?',
+    [estado, verificado ? 1 : 0, id],
+  );
+}
+
+// actualizado_en = actualizado_en: sincronizar no cuenta como editar el artículo.
+export async function guardarIndexadoEn(id, indexado) {
+  await pool.query(
+    `UPDATE articulos_conocimiento
+     SET indexado_en = IF(?, NOW(), NULL), actualizado_en = actualizado_en
+     WHERE id = ?`,
+    [indexado ? 1 : 0, id],
+  );
+}
