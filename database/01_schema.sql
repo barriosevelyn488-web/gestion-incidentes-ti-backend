@@ -73,3 +73,83 @@ CREATE TABLE IF NOT EXISTS articulos_conocimiento (
         ON UPDATE CASCADE ON DELETE SET NULL,
     CONSTRAINT chk_articulos_verificado CHECK (verificado IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- =====================================================================
+-- 3. TRAZABILIDAD DE ASISTENCIA RAG, FUENTES Y CALIFICACIONES (RF04-RF08)
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS consultas_ia (
+    id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    incidente_id   INT UNSIGNED NOT NULL,
+    pregunta       TEXT         NOT NULL,
+    fecha_consulta DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    estado         ENUM('Pendiente', 'Respondida', 'Sin resultados', 'Error') NOT NULL DEFAULT 'Pendiente',
+    detalle_error  VARCHAR(500) NULL DEFAULT NULL,
+    CONSTRAINT fk_consultas_incidente
+        FOREIGN KEY (incidente_id) REFERENCES incidentes(id)
+        ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS respuestas_ia (
+    id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    consulta_id     INT UNSIGNED NOT NULL,
+    respuesta       TEXT         NOT NULL,
+    pasos           JSON         NOT NULL,
+    fecha_respuesta DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_respuestas_consulta UNIQUE (consulta_id),
+    CONSTRAINT fk_respuestas_consulta
+        FOREIGN KEY (consulta_id) REFERENCES consultas_ia(id)
+        ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS fuentes_respuesta (
+    id           INT UNSIGNED  AUTO_INCREMENT PRIMARY KEY,
+    respuesta_id INT UNSIGNED  NOT NULL,
+    articulo_id  INT UNSIGNED  NOT NULL,
+    similitud    DECIMAL(5, 4) NOT NULL,
+    CONSTRAINT uq_fuentes_respuesta_articulo UNIQUE (respuesta_id, articulo_id),
+    CONSTRAINT fk_fuentes_respuesta
+        FOREIGN KEY (respuesta_id) REFERENCES respuestas_ia(id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_fuentes_articulo
+        FOREIGN KEY (articulo_id) REFERENCES articulos_conocimiento(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT chk_fuentes_similitud CHECK (similitud BETWEEN 0.0000 AND 1.0000)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS calificaciones (
+    id                 INT UNSIGNED     AUTO_INCREMENT PRIMARY KEY,
+    respuesta_id       INT UNSIGNED     NOT NULL,
+    puntuacion         TINYINT UNSIGNED NOT NULL,
+    comentario         VARCHAR(500)     NULL DEFAULT NULL,
+    fecha_calificacion DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_calificaciones_respuesta UNIQUE (respuesta_id),
+    CONSTRAINT fk_calificaciones_respuesta
+        FOREIGN KEY (respuesta_id) REFERENCES respuestas_ia(id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT chk_calificaciones_puntuacion CHECK (puntuacion BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- =====================================================================
+-- 4. ÍNDICES DE RENDIMIENTO (ANALÍTICA SQL RF06 + HISTORIAL + FUENTES)
+-- =====================================================================
+
+-- Indicadores 1, 3 y 4 + filtros por rango de fechas
+CREATE INDEX idx_inc_fecha_estado
+    ON incidentes (fecha_creacion, estado);
+
+-- Indicadores 2, 5 y 6 + filtro por categoría (Prueba 4)
+CREATE INDEX idx_inc_cat_fecha
+    ON incidentes (categoria_id, fecha_creacion);
+
+-- Indicador 7 (distribución por prioridad con filtro de fechas)
+CREATE INDEX idx_inc_prio_fecha
+    ON incidentes (prioridad, fecha_creacion);
+
+-- Validación rápida de artículos activos y verificados como fuentes RAG
+CREATE INDEX idx_art_fuente
+    ON articulos_conocimiento (estado, verificado);
+
+-- Historial cronológico de asistencias por incidente (Prueba 9)
+CREATE INDEX idx_cons_incidente
+    ON consultas_ia (incidente_id, fecha_consulta);
