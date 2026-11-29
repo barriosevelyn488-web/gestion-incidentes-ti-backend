@@ -1,2 +1,12 @@
 // [Evelyn · T09 · 404 para rutas que no existen]
-// Archivo planificado en la arquitectura. Lo implementa su responsable en su rama feature/*.
+import { AppError } from '../utils/AppError.js';
+
+export function notFound(req, _res, next) {
+  next(
+    new AppError(
+      404,
+      'NOT_FOUND',
+      `No existe el recurso solicitado: ${req.method} ${req.originalUrl}`,
+    ),
+  );
+}
