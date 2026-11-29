@@ -1,12 +1,14 @@
-// [Majo · T16 · Reglas de negocio de la base de conocimiento (RF02)]
+// [Majo · T16·T19 · Reglas de negocio de la base de conocimiento (RF02/RF03)]
 import {
   actualizarArticulo,
+  actualizarEstadoArticulo,
   buscarArticuloPorId,
   insertarArticulo,
   listarArticulos,
 } from '../models/articulo.model.js';
 import { buscarCategoriaPorId } from '../models/categoria.model.js';
 import { AppError } from '../utils/AppError.js';
+import { sincronizarArticulo } from './indexacion.service.js';
 
 async function exigirCategoria(categoriaId) {
   if (categoriaId === null) return;
@@ -15,6 +17,12 @@ async function exigirCategoria(categoriaId) {
       { field: 'categoria_id', message: 'Categoría inexistente' },
     ]);
   }
+}
+
+// Guardar primero y sincronizar después. Se relee para devolver el indexado_en vigente.
+async function sincronizarYDevolver(id, anterior = null) {
+  const indexacion = await sincronizarArticulo(await buscarArticuloPorId(id), anterior);
+  return { articulo: await buscarArticuloPorId(id), indexacion };
 }
 
 const camposDeTexto = ({ titulo, problema, sintomas, causa, solucion }) => ({
@@ -52,7 +60,7 @@ export async function crearArticulo(datos) {
     estado: datos.estado ?? 'Borrador',
     verificado: datos.verificado ?? false,
   });
-  return buscarArticuloPorId(id);
+  return sincronizarYDevolver(id);
 }
 
 // Al editar, lo que no se envía (categoría, estado, verificado) se conserva:
@@ -69,5 +77,14 @@ export async function editarArticulo(id, datos) {
     estado: datos.estado ?? actual.estado,
     verificado: datos.verificado ?? actual.verificado,
   });
-  return buscarArticuloPorId(id);
+  return sincronizarYDevolver(id, actual);
+}
+
+export async function cambiarEstadoArticulo(id, { estado, verificado }) {
+  const actual = await obtenerArticulo(id);
+  await actualizarEstadoArticulo(id, {
+    estado,
+    verificado: verificado ?? actual.verificado,
+  });
+  return sincronizarYDevolver(id, actual);
 }
