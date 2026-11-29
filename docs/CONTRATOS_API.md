@@ -98,7 +98,8 @@ Reglas: `titulo` 5–180 caracteres (trim); `descripcion` obligatoria, no solo e
 | POST | `/articulos/reindexar` *(Evelyn)* | — | 200 `data:{ indexados, eliminados, errores:[] }` · 502 |
 
 `meta.indexacion`: `"ok"` (indexado o eliminado en Qdrant), `"pendiente"` (n8n falló, el artículo sí se guardó), `"no_aplica"`.
-Validación: título 5–200; problema, síntomas, causa y solución obligatorios no vacíos.
+Validación: título 5–200; problema, síntomas, causa y solución obligatorios no vacíos (hasta 5000 caracteres).
+`PUT`: si no se envían `categoria_id`, `estado` o `verificado`, se conservan los actuales (`categoria_id: null` quita la categoría). Una categoría inexistente responde 422 `INVALID_REFERENCE`.
 
 ## 4. RF04/RF05 · Asistencia inteligente (Evelyn)
 
