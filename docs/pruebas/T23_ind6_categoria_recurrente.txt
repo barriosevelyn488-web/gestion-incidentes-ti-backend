@@ -1,0 +1,22 @@
+Resultado de database/analitica/ind6_categoria_recurrente.sql, sin filtros.
+Medido el 29/11/2026 en un MySQL 8.0 temporal con 01_schema.sql y las semillas 02 a 04.
+
++--------------------+-------------------------+-----------------+----------------------+-----------------------------------------------------+-------------+-------------------------+
+| posicion_categoria | categoria               | total_categoria | porcentaje_categoria | problema                                            | ocurrencias | porcentaje_en_categoria |
++--------------------+-------------------------+-----------------+----------------------+-----------------------------------------------------+-------------+-------------------------+
+|                  1 | Conectividad            |              45 |                30.00 | Sin acceso a internet                               |          15 |                   33.33 |
+|                  1 | Conectividad            |              45 |                30.00 | Wi-Fi conectado pero sin navegación                 |          13 |                   28.89 |
+|                  1 | Conectividad            |              45 |                30.00 | La VPN no conecta                                   |           4 |                    8.89 |
+|                  2 | Aplicaciones            |              35 |                23.33 | El ERP se cierra en el módulo de facturación        |          13 |                   37.14 |
+|                  2 | Aplicaciones            |              35 |                23.33 | El CRM no permite iniciar sesión                    |           5 |                   14.29 |
+|                  2 | Aplicaciones            |              35 |                23.33 | La aplicación no inicia por un componente faltante  |           4 |                   11.43 |
+|                  3 | Software                |              28 |                18.67 | Windows no termina de actualizarse                  |           6 |                   21.43 |
+|                  3 | Software                |              28 |                18.67 | Excel se cierra al abrir un archivo                 |           3 |                   10.71 |
+|                  3 | Software                |              28 |                18.67 | Office muestra producto sin licencia                |           3 |                   10.71 |
+|                  4 | Hardware                |              25 |                16.67 | El equipo no enciende                               |           5 |                   20.00 |
+|                  4 | Hardware                |              25 |                16.67 | La impresora no imprime                             |           5 |                   20.00 |
+|                  4 | Hardware                |              25 |                16.67 | Disco duro casi lleno                               |           3 |                   12.00 |
+|                  5 | Servicios informáticos  |              17 |                11.33 | Cuenta de usuario bloqueada                         |           6 |                   35.29 |
+|                  5 | Servicios informáticos  |              17 |                11.33 | El correo no envía mensajes                         |           2 |                   11.76 |
+|                  5 | Servicios informáticos  |              17 |                11.33 | Restablecer contraseña                              |           2 |                   11.76 |
++--------------------+-------------------------+-----------------+----------------------+-----------------------------------------------------+-------------+-------------------------+
