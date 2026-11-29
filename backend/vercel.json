@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "functions": {
+    "src/index.js": {
+      "maxDuration": 60,
+      "includeFiles": "src/docs/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/src/index.js"
+    }
+  ]
+}
