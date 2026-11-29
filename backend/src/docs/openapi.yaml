@@ -257,6 +257,7 @@ paths:
           description: Creado
           content: { application/json: { schema: { $ref: '#/components/schemas/ArticuloResponse' } } }
         '400': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
 
   /articulos/{id}:
     get:
@@ -270,7 +271,7 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
     put:
       tags: [Base de conocimiento]
-      summary: Editar artículo (se re-indexa)
+      summary: Editar artículo (conserva categoría, estado y verificado si no se envían)
       parameters: [ { $ref: '#/components/parameters/id' } ]
       requestBody:
         required: true
@@ -280,6 +281,7 @@ paths:
           description: OK
           content: { application/json: { schema: { $ref: '#/components/schemas/ArticuloResponse' } } }
         '400': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
 
   /articulos/{id}/estado:

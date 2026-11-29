@@ -38,6 +38,7 @@
 | 29/11/2026 | Evelyn | Antigravity | Backend Core, Orquestador RAG y Analítica (`T09`, `T14`, `T15`, `T18`, `T22`, `T28`, `T29`, `T30`) | Servidor Express ESM, RF01, cliente n8n con `AbortController`, pasarela RAG transaccional, RF08 e indicadores 1, 2, 4 y 7 | Se validó con 10 pruebas automatizadas (`npm test`), bloqueo de vacíos antes de n8n y colecciones Bruno/Postman | PR #10 – #14 |
 | 28/11/2026 | Majo | Claude Code | Datos semilla (`T07`, `T08`) | La IA escribió `02`, `03`, el generador, `04`, `conteos.sql` y las secciones 6 y 7 de `DATOS_SEMILLA.md` a petición de Majo | La IA probó la carga con el `01_schema.sql` real en un MySQL 8.0 temporal (10, 5, 25 y 150 registros, 0 incoherentes). Revisión de Majo pendiente | PR #6 |
 | 29/11/2026 | Majo | Claude Code | SQL de indicadores 3, 5 y 6 (`T23`) | La IA escribió `ind3`, `ind5`, `ind6`, la sección 6 de `ANALITICA.md` y los resultados de `docs/pruebas/` a petición de Majo | La IA ejecutó las consultas con el esquema real y las cruzó con un cálculo aparte en Python, con y sin filtros. Revisión de Majo pendiente | PR #15 |
+| 29/11/2026 | Majo | Claude Code | CRUD de artículos RF02 (`T16`) | La IA escribió las capas de `articulos`, `tests/articulos.test.js` y las notas de contrato y Swagger a petición de Majo | La IA probó el CRUD contra el esquema real y comprobó que las pruebas fallan al romper el validador. Revisión de Majo pendiente | PR #16 |
 
 ## 5. Lo que NO se delega de forma ciega
 
