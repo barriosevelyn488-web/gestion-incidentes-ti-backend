@@ -1,0 +1,17 @@
+meta {
+  name: 04_Cambiar_Estado_Articulo_P06
+  type: http
+  seq: 12
+}
+
+patch {
+  url: {{baseUrl}}/articulos/11/estado
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "estado": "Inactivo"
+}
+}

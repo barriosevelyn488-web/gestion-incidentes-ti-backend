@@ -1,0 +1,16 @@
+flowchart TB
+  subgraph FE["Frontend · HTML5 + CSS3 + JS ESM + Chart.js (Allison)"]
+    direction LR
+    P["4 Pantallas HTML"] --> JP["js/pages/*.js"] --> API["js/api.js (único fetch)"]
+    JP --> UI["js/ui.js (toasts / estados)"]
+  end
+  subgraph BE["Backend · Node.js + Express ESM (Evelyn + Majo)"]
+    direction LR
+    R["routes/"] --> V["validators/"] --> C["controllers/"] --> S["services/"] --> M["models/ (SQL puro)"]
+    S --> CL["clients/n8n.client.js"]
+  end
+  API -- "REST JSON /api" --> R
+  M -- "mysql2/promise + SSL" --> DB[("MySQL 8.0 · Aiven / Docker\n8 tablas + 7 KPIs SQL")]
+  CL -- "Webhooks + x-webhook-secret" --> N8["n8n (Majo)\nFlujo 1 Indexación · Flujo 2 RAG"]
+  N8 -- "embedContent (768) + generación" --> GE["Google Gemini API"]
+  N8 -- "upsert / search / delete" --> QD[("Qdrant\nkb_articulos · 768 Cosine")]

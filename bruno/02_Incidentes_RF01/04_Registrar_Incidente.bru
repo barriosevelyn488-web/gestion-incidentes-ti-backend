@@ -1,0 +1,21 @@
+meta {
+  name: 04_Registrar_Incidente
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/incidentes
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "titulo": "Sin acceso a internet en piso 2",
+  "descripcion": "El equipo conecta a la red Wi-Fi corporativa pero no navega en ningún sitio web.",
+  "categoria_id": 3,
+  "prioridad": "Alta",
+  "usuario_id": 4
+}
+}

@@ -1,0 +1,18 @@
+meta {
+  name: 05_Calificar_Respuesta_P10
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/respuestas/1/calificacion
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "puntuacion": 5,
+  "comentario": "Los pasos de renovación DHCP y DNS resolvieron el incidente a la primera."
+}
+}
