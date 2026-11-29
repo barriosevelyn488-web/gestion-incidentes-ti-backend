@@ -57,3 +57,30 @@ SELECT id FROM incidentes
 WHERE (estado IN ('Resuelto','Cerrado') AND (fecha_resolucion IS NULL OR fecha_resolucion < fecha_creacion))
    OR (estado IN ('Abierto','En proceso') AND fecha_resolucion IS NOT NULL);
 ```
+
+## 6. Cómo se generan y cargan
+
+- Orden de carga: `01_schema.sql`, `02_seed_catalogos.sql`, `03_seed_articulos.sql`, `04_seed_incidentes.sql`.
+- `04_seed_incidentes.sql` no se edita a mano: se genera con `node database/scripts/generar_incidentes.js`.
+- Es reproducible: usa un generador con semilla fija (`20261128`), así que dos ejecuciones producen el mismo archivo.
+- Cada categoría tiene 12 títulos plantilla; los primeros pesan más para que existan problemas frecuentes.
+- Quedan 45 incidentes sin resolver, elegidos con más probabilidad cuanto más recientes son. Ninguna fecha de resolución pasa del 28/11/2026 00:00.
+- Artículos en borrador: 14 y 25. Artículo inactivo: 5.
+
+## 7. Valores medidos (28/11/2026)
+
+Medidos con `database/verificacion/conteos.sql` en un MySQL 8.0 temporal, con un esquema provisional copiado de [MODELO_DATOS.md](MODELO_DATOS.md). Hay que repetir la medición cuando exista `01_schema.sql`.
+
+| Categoría | Artículos | Artículos activos y verificados | Incidentes |
+|---|---|---|---|
+| Conectividad | 5 | 5 | 45 |
+| Aplicaciones | 5 | 5 | 35 |
+| Software | 5 | 4 | 28 |
+| Hardware | 5 | 5 | 25 |
+| Servicios informáticos | 5 | 3 | 17 |
+| **Total** | **25** | **22** | **150** |
+
+- Estados: Cerrado 71, Resuelto 34, En proceso 29, Abierto 16.
+- Prioridades: Media 64, Alta 38, Baja 31, Crítica 17.
+- Fechas de creación: del 01/09/2026 al 27/11/2026.
+- Incidentes con fechas incoherentes: 0.

@@ -36,6 +36,7 @@
 | 28/11/2026 | Evelyn | Antigravity | Planificación y contratos | Estructura en 2 repos, contratos REST/n8n, OpenAPI y guía de despliegue | Se adoptó arquitectura por capas, Swagger en `/api/docs` y despliegue Vercel + Aiven + n8n/ngrok | PR #1 – #5 |
 | 29/11/2026 | Evelyn | Antigravity | Esquema BD e Infraestructura (`T06`, `T11`, `T25`, `T35`) | `01_schema.sql` (8 tablas + índices) y `docker-compose.yml` de 5 servicios | Se verificaron restricciones `CHECK` de coherencia de fechas, puntuaciones 1–5 y sintaxis de Docker Compose | PR #8, PR #9 |
 | 29/11/2026 | Evelyn | Antigravity | Backend Core, Orquestador RAG y Analítica (`T09`, `T14`, `T15`, `T18`, `T22`, `T28`, `T29`, `T30`) | Servidor Express ESM, RF01, cliente n8n con `AbortController`, pasarela RAG transaccional, RF08 e indicadores 1, 2, 4 y 7 | Se validó con 10 pruebas automatizadas (`npm test`), bloqueo de vacíos antes de n8n y colecciones Bruno/Postman | PR #10 – #14 |
+| 28/11/2026 | Majo | Claude Code | Datos semilla (`T07`, `T08`) | La IA escribió `02`, `03`, el generador, `04`, `conteos.sql` y las secciones 6 y 7 de `DATOS_SEMILLA.md` a petición de Majo | La IA probó la carga con el `01_schema.sql` real en un MySQL 8.0 temporal (10, 5, 25 y 150 registros, 0 incoherentes). Revisión de Majo pendiente | PR #6 |
 
 ## 5. Lo que NO se delega de forma ciega
 
