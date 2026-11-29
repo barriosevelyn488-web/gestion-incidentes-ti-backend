@@ -88,6 +88,14 @@ VALUES
  'Punto de acceso lejano, saturado o con interferencia en su canal.',
  '1. Confirmar si ocurre a varios usuarios en la misma zona. 2. Verificar que el punto de acceso esté encendido y con sus luces normales. 3. Reiniciar el punto de acceso. 4. Revisar en la controladora el canal y la cantidad de clientes. 5. Preferir la banda de 5 GHz o conectar por cable mientras se corrige.',
  3, 'Activo', 1),
+-- Borrador de Servicios informáticos: no se indexa
+(14, 'Borrador: alta de un usuario nuevo',
+ 'Una persona que ingresa a la empresa necesita cuenta y accesos.',
+ 'No puede iniciar sesión porque su cuenta todavía no existe.',
+ 'Solicitud de alta pendiente.',
+ 'Pendiente de redactar y verificar con Recursos Humanos.',
+ 5, 'Borrador', 0),
+-- Conectividad (continuación)
 (15, 'Sin acceso a la red cableada',
  'El equipo conectado por cable no tiene red ni internet.',
  'Windows muestra cable desconectado o red no identificada y una dirección que empieza con 169.254.',
@@ -150,13 +158,7 @@ VALUES
  'Permisos sin asignar, unidad de red desconectada o credenciales guardadas desactualizadas.',
  '1. Confirmar la ruta exacta de la carpeta. 2. Comprobar que el equipo esté en la red de la empresa o en la VPN. 3. Verificar que el usuario pertenezca al grupo con permiso. 4. Quitar la unidad con net use * /delete y volver a conectarla. 5. Cerrar sesión para aplicar cambios de grupo.',
  5, 'Activo', 1),
--- Borradores: no se indexan ni se usan como fuente
-(14, 'Borrador: alta de un usuario nuevo',
- 'Una persona que ingresa a la empresa necesita cuenta y accesos.',
- 'No puede iniciar sesión porque su cuenta todavía no existe.',
- 'Solicitud de alta pendiente.',
- 'Pendiente de redactar y verificar con Recursos Humanos.',
- 5, 'Borrador', 0),
+-- Borrador: no se indexa ni se usa como fuente
 (25, 'Borrador: restaurar un archivo desde el respaldo',
  'Un usuario borró un archivo importante de la carpeta compartida.',
  'El archivo ya no aparece en la carpeta ni en la papelera.',
