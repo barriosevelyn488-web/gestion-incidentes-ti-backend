@@ -1,0 +1,17 @@
+meta {
+  name: 01_Solicitar_Asistencia_RAG_P01
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/incidentes/1/asistencia
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "pregunta": "¿Qué pasos debo seguir para restablecer la navegación Wi-Fi?"
+}
+}

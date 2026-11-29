@@ -1,0 +1,24 @@
+meta {
+  name: 03_Crear_Articulo
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/articulos
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "titulo": "Limpieza de caché DNS en estaciones Windows",
+  "problema": "El navegador no resuelve dominios internos ni externos.",
+  "sintomas": "Error DNS_PROBE_FINISHED_NXDOMAIN pese a tener IP válida.",
+  "causa": "Registros DNS obsoletos en caché local.",
+  "solucion": "1. Abrir CMD como administrador. 2. Ejecutar ipconfig /flushdns. 3. Verificar con nslookup.",
+  "categoria_id": 3,
+  "estado": "Activo",
+  "verificado": true
+}
+}

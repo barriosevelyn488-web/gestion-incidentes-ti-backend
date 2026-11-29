@@ -1,0 +1,72 @@
+erDiagram
+  usuarios ||--o{ incidentes : reporta
+  categorias ||--o{ incidentes : clasifica
+  categorias |o--o{ articulos_conocimiento : agrupa
+  incidentes ||--o{ consultas_ia : origina
+  consultas_ia ||--o| respuestas_ia : produce
+  respuestas_ia ||--o{ fuentes_respuesta : cita
+  articulos_conocimiento ||--o{ fuentes_respuesta : es_fuente
+  respuestas_ia ||--o| calificaciones : recibe
+
+  usuarios {
+    int_unsigned id PK
+    varchar nombre
+    varchar correo UK
+    varchar area
+  }
+  categorias {
+    int_unsigned id PK
+    varchar nombre UK
+    varchar descripcion
+  }
+  incidentes {
+    int_unsigned id PK
+    varchar titulo
+    text descripcion
+    int_unsigned categoria_id FK
+    enum prioridad
+    enum estado
+    datetime fecha_creacion
+    datetime fecha_resolucion
+    int_unsigned usuario_id FK
+  }
+  articulos_conocimiento {
+    int_unsigned id PK
+    varchar titulo
+    text problema
+    text sintomas
+    text causa
+    text solucion
+    int_unsigned categoria_id FK
+    enum estado
+    tinyint verificado
+    datetime indexado_en
+  }
+  consultas_ia {
+    int_unsigned id PK
+    int_unsigned incidente_id FK
+    text pregunta
+    datetime fecha_consulta
+    enum estado
+    varchar detalle_error
+  }
+  respuestas_ia {
+    int_unsigned id PK
+    int_unsigned consulta_id FK "UNIQUE"
+    text respuesta
+    json pasos
+    datetime fecha_respuesta
+  }
+  fuentes_respuesta {
+    int_unsigned id PK
+    int_unsigned respuesta_id FK
+    int_unsigned articulo_id FK
+    decimal similitud
+  }
+  calificaciones {
+    int_unsigned id PK
+    int_unsigned respuesta_id FK "UNIQUE"
+    tinyint puntuacion
+    varchar comentario
+    datetime fecha_calificacion
+  }
