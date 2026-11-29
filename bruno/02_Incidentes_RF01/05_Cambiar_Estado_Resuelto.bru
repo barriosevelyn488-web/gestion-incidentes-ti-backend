@@ -1,0 +1,17 @@
+meta {
+  name: 05_Cambiar_Estado_Resuelto
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/incidentes/1/estado
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "estado": "Resuelto"
+}
+}

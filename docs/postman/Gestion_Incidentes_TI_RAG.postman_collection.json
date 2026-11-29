@@ -1,0 +1,551 @@
+{
+  "info": {
+    "name": "Gestión de Incidentes TI + Analítica + RAG",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "01_Salud_y_Catalogos",
+      "item": [
+        {
+          "name": "01_Health_Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "02_Listar_Categorias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categorias"
+              ]
+            }
+          }
+        },
+        {
+          "name": "03_Listar_Usuarios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02_Incidentes_RF01",
+      "item": [
+        {
+          "name": "01_Listar_Incidentes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/incidentes?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "incidentes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "02_Filtrar_Conectividad_P04",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/incidentes?categoria_id=3&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "incidentes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "03_Detalle_Incidente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/incidentes/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "incidentes",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "04_Registrar_Incidente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/incidentes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "incidentes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Sin acceso a internet en piso 2\",\n  \"descripcion\": \"El equipo conecta a la red Wi-Fi corporativa pero no navega en ningún sitio web.\",\n  \"categoria_id\": 3,\n  \"prioridad\": \"Alta\",\n  \"usuario_id\": 4\n}"
+            }
+          }
+        },
+        {
+          "name": "05_Cambiar_Estado_Resuelto",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/incidentes/1/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "incidentes",
+                "1",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"Resuelto\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03_Conocimiento_RF02_RF03",
+      "item": [
+        {
+          "name": "01_Listar_Articulos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/articulos?estado=Activo&verificado=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "articulos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "02_Detalle_Articulo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/articulos/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "articulos",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "03_Crear_Articulo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/articulos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "articulos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Limpieza de caché DNS en estaciones Windows\",\n  \"problema\": \"El navegador no resuelve dominios internos ni externos.\",\n  \"sintomas\": \"Error DNS_PROBE_FINISHED_NXDOMAIN pese a tener IP válida.\",\n  \"causa\": \"Registros DNS obsoletos en caché local.\",\n  \"solucion\": \"1. Abrir CMD como administrador. 2. Ejecutar ipconfig /flushdns. 3. Verificar con nslookup.\",\n  \"categoria_id\": 3,\n  \"estado\": \"Activo\",\n  \"verificado\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "04_Cambiar_Estado_Articulo_P06",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/articulos/11/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "articulos",
+                "11",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"Inactivo\"\n}"
+            }
+          }
+        },
+        {
+          "name": "05_Reindexar_KB_Masivo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/articulos/reindexar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "articulos",
+                "reindexar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04_Asistente_RAG_e_Historial_RF04_RF08",
+      "item": [
+        {
+          "name": "01_Solicitar_Asistencia_RAG_P01",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/incidentes/1/asistencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "incidentes",
+                "1",
+                "asistencia"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pregunta\": \"¿Qué pasos debo seguir para restablecer la navegación Wi-Fi?\"\n}"
+            }
+          }
+        },
+        {
+          "name": "02_Descripcion_Vacia_Bloqueada_P07",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/incidentes/1/asistencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "incidentes",
+                "1",
+                "asistencia"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pregunta\": \"     \"\n}"
+            }
+          }
+        },
+        {
+          "name": "03_Historial_Por_Incidente_P09",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/incidentes/1/consultas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "incidentes",
+                "1",
+                "consultas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "04_Detalle_Consulta_IA",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/consultas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consultas",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "05_Calificar_Respuesta_P10",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/respuestas/1/calificacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "respuestas",
+                "1",
+                "calificacion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"puntuacion\": 5,\n  \"comentario\": \"Los pasos de renovación DHCP y DNS resolvieron el incidente a la primera.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05_Analitica_RF06",
+      "item": [
+        {
+          "name": "01_Resumen_KPIs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/analitica/resumen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "analitica",
+                "resumen"
+              ]
+            }
+          }
+        },
+        {
+          "name": "02_Ind1_Por_Periodo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/analitica/por-periodo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "analitica",
+                "por-periodo"
+              ]
+            }
+          }
+        },
+        {
+          "name": "03_Ind2_Por_Categoria",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/analitica/por-categoria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "analitica",
+                "por-categoria"
+              ]
+            }
+          }
+        },
+        {
+          "name": "04_Ind3_Tendencia_Semanal_P05",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/analitica/tendencia?granularidad=semana",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "analitica",
+                "tendencia"
+              ]
+            }
+          }
+        },
+        {
+          "name": "05_Ind4_Tasa_Resolucion",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/analitica/tasa-resolucion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "analitica",
+                "tasa-resolucion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "06_Ind5_Tiempo_Resolucion",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/analitica/tiempo-resolucion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "analitica",
+                "tiempo-resolucion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "07_Ind6_Categoria_Recurrente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/analitica/categoria-recurrente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "analitica",
+                "categoria-recurrente"
+              ]
+            }
+          }
+        },
+        {
+          "name": "08_Ind7_Por_Prioridad",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/analitica/por-prioridad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "analitica",
+                "por-prioridad"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

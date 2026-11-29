@@ -1,0 +1,11 @@
+meta {
+  name: 01_Listar_Articulos
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/articulos?estado=Activo&verificado=true
+  body: none
+  auth: none
+}
