@@ -97,7 +97,9 @@ Reglas: `titulo` 5–180 caracteres (trim); `descripcion` obligatoria, no solo e
 | PATCH | `/articulos/:id/estado` | `{ estado, verificado? }` | 200 + `meta.indexacion` |
 | POST | `/articulos/reindexar` *(Evelyn)* | — | 200 `data:{ indexados, eliminados, errores:[] }` · 502 |
 
-`meta.indexacion`: `"ok"` (indexado o eliminado en Qdrant), `"pendiente"` (n8n falló, el artículo sí se guardó), `"no_aplica"`.
+`meta.indexacion`: `"ok"` (indexado o eliminado en Qdrant), `"pendiente"` (n8n falló, el artículo sí se guardó), `"no_aplica"` (no está activo y verificado y nunca estuvo en Qdrant; no se llama a n8n).
+`indexado_en` tiene fecha mientras el artículo está en Qdrant y vuelve a `null` al eliminarse. Si queda `"pendiente"`, se reintenta editando el artículo o con `/articulos/reindexar`.
+`PATCH /articulos/:id/estado`: si no se envía `verificado`, se conserva.
 Validación: título 5–200; problema, síntomas, causa y solución obligatorios no vacíos (hasta 5000 caracteres).
 `PUT`: si no se envían `categoria_id`, `estado` o `verificado`, se conservan los actuales (`categoria_id: null` quita la categoría). Una categoría inexistente responde 422 `INVALID_REFERENCE`.
 
