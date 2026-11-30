@@ -1,0 +1,18 @@
+{
+  "descripcion": "Consultas para calibrar RAG_SCORE_THRESHOLD (T36). El texto se arma igual que en el Flujo 2.",
+  "pregunta_por_defecto": "¿Qué pasos técnicos debo aplicar para resolver este incidente?",
+  "consultas": [
+    { "n": 1, "tipo": "relevante", "esperado": 11, "titulo": "Sin acceso a internet en piso 2", "descripcion": "El Wi-Fi conecta pero no navega" },
+    { "n": 2, "tipo": "relevante", "esperado": 17, "titulo": "Error en el ERP", "descripcion": "El ERP muestra error al ejecutar el módulo de facturación y se cierra" },
+    { "n": 3, "tipo": "relevante", "esperado": 7, "titulo": "No salen las impresiones", "descripcion": "Mandé a imprimir y los documentos se quedan en la fila, no sale nada" },
+    { "n": 4, "tipo": "relevante", "esperado": 22, "titulo": "No puedo entrar a mi usuario", "descripcion": "Me equivoqué varias veces de clave y ahora dice que está bloqueado" },
+    { "n": 5, "tipo": "relevante", "esperado": 16, "titulo": "No me conecto desde mi casa", "descripcion": "Trabajando remoto, la VPN marca tiempo de espera agotado" },
+    { "n": 6, "tipo": "relevante", "esperado": 2, "titulo": "La hoja de cálculo se traba", "descripcion": "Al abrir un libro de Excel deja de responder y se cierra" },
+    { "n": 7, "tipo": "relevante", "esperado": 23, "titulo": "Los mensajes no salen", "descripcion": "Los correos se quedan en la bandeja de salida de Outlook" },
+    { "n": 8, "tipo": "relevante", "esperado": 9, "titulo": "La computadora se calienta", "descripcion": "Se apaga sola después de un rato y el ventilador suena mucho" },
+    { "n": 9, "tipo": "fuera", "esperado": null, "titulo": "Máquina de café", "descripcion": "La máquina de café del lobby no calienta el agua" },
+    { "n": 10, "tipo": "fuera", "esperado": null, "titulo": "Receta de pan casero", "descripcion": "Quiero saber cuánta levadura lleva el pan" },
+    { "n": 11, "tipo": "fuera", "esperado": null, "titulo": "Aire acondicionado", "descripcion": "El aire acondicionado de la sala de reuniones gotea agua" },
+    { "n": 12, "tipo": "fuera", "esperado": null, "titulo": "Días de vacaciones", "descripcion": "Necesito saber cuántos días de vacaciones me quedan este año" }
+  ]
+}
