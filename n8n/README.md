@@ -22,19 +22,19 @@ Contratos y nodos: [docs/CONTRATOS_N8N.md](../docs/CONTRATOS_N8N.md)
    | 1 | Gemini Embedding | `Gemini API Key` |
    | 2 | Webhook RAG | `Webhook Secret` |
    | 2 | Gemini Embedding consulta | `Gemini API Key` |
-   | 2 | Gemini genera | `Gemini API Key` |
+   | 2 | OpenAI genera | `OpenAI API Key` |
 
 4. Publicar (activar) los dos flujos. Las URL de producción son `/webhook/...`; las de `/webhook-test/...` solo sirven con el editor abierto.
 5. Indexar la base de conocimiento: `POST /api/articulos/reindexar` (deben quedar 22 puntos).
 
-Los flujos leen `QDRANT_URL`, `QDRANT_COLLECTION` y `GEMINI_CHAT_MODEL` del entorno de n8n, y necesitan `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`; `docker-compose.yml` ya los define.
+Los flujos leen `QDRANT_URL`, `QDRANT_COLLECTION` y `OPENAI_CHAT_MODEL` (opcional) del entorno de n8n, y necesitan `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`; `docker-compose.yml` ya los define.
 
 ## Preparar el entorno local (T12)
 
 1. En la raíz del repo, antes del primer arranque, crear `.env` con `N8N_ENCRYPTION_KEY` y `N8N_WEBHOOK_SECRET` propios (valores largos y aleatorios). Si la clave de cifrado cambia después, n8n no puede leer las credenciales guardadas.
 2. `docker compose up -d qdrant n8n`.
 3. Crear la colección e índice con las dos peticiones de [CONTRATOS_N8N.md](../docs/CONTRATOS_N8N.md), sección 1.
-4. En n8n, crear las credenciales Header Auth con estos nombres exactos: `Gemini API Key` y `Webhook Secret`.
+4. En n8n, crear las credenciales Header Auth con estos nombres exactos: `Gemini API Key` (*Name* `x-goog-api-key`), `OpenAI API Key` (*Name* `Authorization`, *Value* `Bearer` y la clave) y `Webhook Secret`.
 
 Evidencias: [colección](../docs/pruebas/T12_coleccion_qdrant.txt) y [embedding de 768](../docs/pruebas/T12_embedding.txt).
 
