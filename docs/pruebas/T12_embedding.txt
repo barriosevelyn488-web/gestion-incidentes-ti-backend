@@ -1,0 +1,6 @@
+T12 · Prueba de embedding desde n8n 2.49.8 (29/11/2026)
+
+Flujo manual: HTTP Request a gemini-embedding-2:embedContent con outputDimensionality 768
+y la credencial Header Auth "Gemini API Key".
+
+Resultado: embedding.values tiene 768 elementos.
