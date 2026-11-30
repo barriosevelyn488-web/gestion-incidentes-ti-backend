@@ -50,14 +50,14 @@ export class IncidentesService extends BaseService {
 
     const categoria = await this.categoriaModel.buscarPorId(categoriaId);
     if (!categoria) {
-      throw this.crearError(400, 'VALIDATION_ERROR', `No existe la categoría con id ${categoriaId}`, [
+      throw this.crearError(422, 'INVALID_REFERENCE', `No existe la categoría con id ${categoriaId}`, [
         { field: 'categoria_id', message: 'La categoría indicada no existe' },
       ]);
     }
 
     const usuario = await this.usuarioModel.buscarPorId(usuarioId);
     if (!usuario) {
-      throw this.crearError(400, 'VALIDATION_ERROR', `No existe el usuario con id ${usuarioId}`, [
+      throw this.crearError(422, 'INVALID_REFERENCE', `No existe el usuario con id ${usuarioId}`, [
         { field: 'usuario_id', message: 'El usuario indicado no existe' },
       ]);
     }
