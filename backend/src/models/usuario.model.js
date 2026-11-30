@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { BaseModel } from './base.model.js';
 import { Usuario } from '../entities/Usuario.js';
 

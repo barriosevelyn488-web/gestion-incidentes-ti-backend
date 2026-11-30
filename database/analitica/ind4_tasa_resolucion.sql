@@ -1,3 +1,4 @@
+-- Autora: Evelyn Barrios
 USE gestion_incidentes_ti;
 
 -- Indicador 4: Tasa de resolución (resueltos y cerrados frente al total)

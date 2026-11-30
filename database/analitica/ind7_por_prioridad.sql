@@ -1,3 +1,4 @@
+-- Autora: Evelyn Barrios
 USE gestion_incidentes_ti;
 
 -- Indicador 7: Cantidad y porcentaje de incidentes según prioridad

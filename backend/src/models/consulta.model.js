@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { BaseModel } from './base.model.js';
 
 export const MENSAJE_SIN_RESULTADOS =

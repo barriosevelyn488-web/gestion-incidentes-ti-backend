@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 export class BaseEntity {
   formatearFecha(valor) {
     if (!valor) return null;

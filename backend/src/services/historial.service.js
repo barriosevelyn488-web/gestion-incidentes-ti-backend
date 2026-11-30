@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { BaseService } from './base.service.js';
 import { calificacionModel as defaultCalificacionModel } from '../models/calificacion.model.js';
 import { consultaModel as defaultConsultaModel } from '../models/consulta.model.js';

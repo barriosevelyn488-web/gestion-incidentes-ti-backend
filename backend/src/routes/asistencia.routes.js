@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { Router } from 'express';
 import { asistenciaController } from '../controllers/asistencia.controller.js';
 import { asistenciaRateLimit } from '../middlewares/rateLimit.js';

@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { config } from '../config/config.js';
 
 export class N8nClient {

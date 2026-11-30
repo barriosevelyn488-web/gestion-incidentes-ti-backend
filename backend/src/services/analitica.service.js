@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { BaseService } from './base.service.js';
 import { analiticaModel as defaultAnaliticaModel } from '../models/analitica.model.js';
 import { parseFiltros } from '../utils/filtros.js';

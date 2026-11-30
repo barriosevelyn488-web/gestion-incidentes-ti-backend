@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 export function parsearPaginacion(query = {}) {
   const pageRaw = query.page !== undefined ? Number(query.page) : 1;
   const limitRaw = query.limit !== undefined ? Number(query.limit) : 20;

@@ -1,3 +1,4 @@
+-- Autora: Evelyn Barrios
 USE gestion_incidentes_ti;
 
 -- Indicador 1: Total de incidentes agrupados por mes y su porcentaje
