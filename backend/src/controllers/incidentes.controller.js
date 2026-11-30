@@ -10,7 +10,7 @@ export class IncidentesController extends BaseController {
 
   getIncidentes = async (req, res, next) => {
     try {
-      const { data, meta } = await this.incidentesService.listar(req.query);
+      const { data, meta } = await this.incidentesService.listar(req.query, req.user);
       return this.sendSuccess(res, data, meta);
     } catch (error) {
       this.handleError(next, error);
@@ -19,7 +19,7 @@ export class IncidentesController extends BaseController {
 
   getIncidentePorId = async (req, res, next) => {
     try {
-      const incidente = await this.incidentesService.obtenerPorId(req.params.id);
+      const incidente = await this.incidentesService.obtenerPorId(req.params.id, req.user);
       return this.sendSuccess(res, incidente);
     } catch (error) {
       this.handleError(next, error);
@@ -28,7 +28,7 @@ export class IncidentesController extends BaseController {
 
   postIncidente = async (req, res, next) => {
     try {
-      const creado = await this.incidentesService.crear(req.body);
+      const creado = await this.incidentesService.crear(req.body, req.user);
       return this.sendCreated(res, creado);
     } catch (error) {
       this.handleError(next, error);

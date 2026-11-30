@@ -1,5 +1,6 @@
 // Autora: Evelyn Barrios
 import { BaseService } from './base.service.js';
+import { config } from '../config/config.js';
 import { incidenteModel as defaultIncidenteModel } from '../models/incidente.model.js';
 import { categoriaModel as defaultCategoriaModel } from '../models/categoria.model.js';
 import { usuarioModel as defaultUsuarioModel } from '../models/usuario.model.js';
@@ -17,7 +18,7 @@ export class IncidentesService extends BaseService {
     this.usuarioModel = usuarioModel;
   }
 
-  async listar(query = {}) {
+  async listar(query = {}, usuarioActual = null) {
     const { page, limit, offset } = parsearPaginacion(query);
 
     const filtros = {
@@ -27,6 +28,8 @@ export class IncidentesService extends BaseService {
       fechaInicio: query.fecha_inicio ? String(query.fecha_inicio).trim() : null,
       fechaFin: query.fecha_fin ? String(query.fecha_fin).trim() : null,
       q: query.q ? String(query.q).trim() : null,
+      usuarioId:
+        config.auth.enabled && usuarioActual?.rol === 'USUARIO' ? Number(usuarioActual.id) : null,
     };
 
     const { items, total } = await this.incidenteModel.listar(filtros, { limit, offset });
@@ -36,17 +39,27 @@ export class IncidentesService extends BaseService {
     };
   }
 
-  async obtenerPorId(id) {
+  async obtenerPorId(id, usuarioActual = null) {
     const incidente = await this.incidenteModel.buscarPorId(Number(id));
     if (!incidente) {
       throw this.crearError(404, 'NOT_FOUND', `No existe un incidente con id ${id}`);
     }
+    if (
+      config.auth.enabled &&
+      usuarioActual?.rol === 'USUARIO' &&
+      Number(incidente.usuario?.id) !== Number(usuarioActual.id)
+    ) {
+      throw this.crearError(403, 'FORBIDDEN', 'Solo puedes consultar tus propios incidentes');
+    }
     return incidente;
   }
 
-  async crear(body) {
+  async crear(body, usuarioActual = null) {
     const categoriaId = Number(body.categoria_id);
-    const usuarioId = Number(body.usuario_id);
+    const usuarioId =
+      config.auth.enabled && usuarioActual?.rol === 'USUARIO'
+        ? Number(usuarioActual.id)
+        : Number(body.usuario_id);
 
     const categoria = await this.categoriaModel.buscarPorId(categoriaId);
     if (!categoria) {

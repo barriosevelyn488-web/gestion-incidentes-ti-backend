@@ -10,7 +10,7 @@ export class HistorialController extends BaseController {
 
   getHistorialIncidente = async (req, res, next) => {
     try {
-      const lista = await this.historialService.listarPorIncidente(req.params.id);
+      const lista = await this.historialService.listarPorIncidente(req.params.id, req.user);
       return this.sendSuccess(res, lista);
     } catch (error) {
       this.handleError(next, error);
@@ -19,7 +19,7 @@ export class HistorialController extends BaseController {
 
   getDetalleConsulta = async (req, res, next) => {
     try {
-      const consulta = await this.historialService.obtenerConsulta(req.params.id);
+      const consulta = await this.historialService.obtenerConsulta(req.params.id, req.user);
       return this.sendSuccess(res, consulta);
     } catch (error) {
       this.handleError(next, error);
@@ -28,7 +28,7 @@ export class HistorialController extends BaseController {
 
   postCalificacion = async (req, res, next) => {
     try {
-      const creada = await this.historialService.registrarCalificacion(req.params.id, req.body);
+      const creada = await this.historialService.registrarCalificacion(req.params.id, req.body, req.user);
       return this.sendCreated(res, creada);
     } catch (error) {
       this.handleError(next, error);

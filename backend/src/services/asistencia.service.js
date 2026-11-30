@@ -48,12 +48,20 @@ export class AsistenciaService extends BaseService {
     };
   }
 
-  async solicitarAsistencia(incidenteId, body = {}) {
+  async solicitarAsistencia(incidenteId, body = {}, usuarioActual = null) {
     const idNum = Number(incidenteId);
     const incidente = await this.incidenteModel.buscarPorId(idNum);
 
     if (!incidente) {
       throw this.crearError(404, 'NOT_FOUND', `No existe un incidente con id ${idNum}`);
+    }
+
+    if (
+      config.auth.enabled &&
+      usuarioActual?.rol === 'USUARIO' &&
+      Number(incidente.usuario?.id) !== Number(usuarioActual.id)
+    ) {
+      throw this.crearError(403, 'FORBIDDEN', 'Solo puedes consultar el asistente sobre tus propios incidentes');
     }
 
     const descripcionLimpia = String(incidente.descripcion ?? '').trim();
