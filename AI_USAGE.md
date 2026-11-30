@@ -43,6 +43,7 @@
 | 29/11/2026 | Majo | Claude Code | Qdrant y n8n (`T12`) | La IA levantó los contenedores, creó la colección e índice, ejecutó la prueba de embedding y escribió la guía y las evidencias | Majo creó la cuenta de n8n y las credenciales. Verificado: colección 768 Cosine y vector de 768 | `feature/n8n-flujo1-indexacion` |
 | 29/11/2026 | Majo | Claude Code | Flujo 1 de indexación (`T17`) | La IA generó, importó y activó `01_indexacion_kb.json` y anotó el contrato, a petición de Majo | La IA probó con Gemini y Qdrant reales: reindexar dos veces deja 22 puntos, desactivar elimina el punto y las ramas de error responden. Revisión de Majo pendiente | PR #19 |
 | 29/11/2026 | Majo | Claude Code | Flujo 2 del asistente RAG (`T24`, `T27`) | La IA generó, importó y activó `02_asistente_rag.json`, incluido el prompt y la validación de la respuesta, a petición de Majo | La IA probó P1 a P3, las ramas de error y el recorrido por Express; encontró y corrigió un fallo con respuestas `null`. Revisión de Majo pendiente | PR #20 |
+| 29/11/2026 | Majo | Claude Code | Calibración del umbral (`T36`) | La IA redactó las 12 consultas, midió los puntajes, propuso 0.67 y escribió `EVALUACION_RAG.md`, a petición de Majo | Medido con Gemini y Qdrant reales; P1 a P3 repetidas. Revisión de Majo pendiente | PR #21 |
 
 ## 5. Lo que NO se delega de forma ciega
 
