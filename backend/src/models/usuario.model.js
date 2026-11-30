@@ -1,17 +1,22 @@
-// [Evelyn · T15 · SQL de usuarios (patrón Repository)]
-import { pool } from '../config/db.js';
+import { BaseModel } from './base.model.js';
+import { Usuario } from '../entities/Usuario.js';
 
-export async function listarUsuarios() {
-  const [rows] = await pool.query(
-    'SELECT id, nombre, correo, area FROM usuarios ORDER BY nombre ASC',
-  );
-  return rows;
+export class UsuarioModel extends BaseModel {
+  async listar() {
+    const [rows] = await this.query(
+      'SELECT id, nombre, correo, area FROM usuarios ORDER BY id ASC'
+    );
+    return rows.map((row) => new Usuario(row).toJSON());
+  }
+
+  async buscarPorId(id) {
+    const [rows] = await this.query(
+      'SELECT id, nombre, correo, area FROM usuarios WHERE id = ? LIMIT 1',
+      [id]
+    );
+    return rows[0] ? new Usuario(rows[0]).toJSON() : null;
+  }
 }
 
-export async function buscarUsuarioPorId(id) {
-  const [rows] = await pool.query(
-    'SELECT id, nombre, correo, area FROM usuarios WHERE id = ? LIMIT 1',
-    [id],
-  );
-  return rows[0] || null;
-}
+export const usuarioModel = new UsuarioModel();
+export default UsuarioModel;

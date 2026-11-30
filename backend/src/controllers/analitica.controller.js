@@ -1,40 +1,62 @@
-// [Evelyn · T30 · Controlador de analítica (Ind 1, 2, 4, 7 y resumen)]
-import {
-  obtenerPorCategoria,
-  obtenerPorPeriodo,
-  obtenerPorPrioridad,
-  obtenerResumenAnalitica,
-  obtenerTasaResolucion,
-} from '../services/analitica.service.js';
-import { parseFiltros } from '../utils/filtros.js';
-import { responderOk } from '../utils/response.js';
+import { BaseController } from './base.controller.js';
+import { analiticaService as defaultAnaliticaService } from '../services/analitica.service.js';
 
-export async function getResumen(req, res) {
-  const params4 = req.filtrosAnalitica || parseFiltros(req.query);
-  const data = await obtenerResumenAnalitica(params4);
-  return responderOk(res, data);
+export class AnaliticaController extends BaseController {
+  constructor(analiticaService = defaultAnaliticaService) {
+    super();
+    this.analiticaService = analiticaService;
+  }
+
+  getPorPeriodo = async (req, res, next) => {
+    try {
+      const { data, meta } = await this.analiticaService.porPeriodo(req.query);
+      return this.sendSuccess(res, data, meta);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  getPorCategoria = async (req, res, next) => {
+    try {
+      const data = await this.analiticaService.porCategoria(req.query);
+      return this.sendSuccess(res, data);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  getTasaResolucion = async (req, res, next) => {
+    try {
+      const data = await this.analiticaService.tasaResolucion(req.query);
+      return this.sendSuccess(res, data);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  getPorPrioridad = async (req, res, next) => {
+    try {
+      const data = await this.analiticaService.porPrioridad(req.query);
+      return this.sendSuccess(res, data);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  getResumen = async (req, res, next) => {
+    try {
+      const data = await this.analiticaService.resumen(req.query);
+      return this.sendSuccess(res, data);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
 }
 
-export async function getPorPeriodo(req, res) {
-  const params4 = req.filtrosAnalitica || parseFiltros(req.query);
-  const { data, meta } = await obtenerPorPeriodo(params4);
-  return responderOk(res, data, meta);
-}
-
-export async function getPorCategoria(req, res) {
-  const params4 = req.filtrosAnalitica || parseFiltros(req.query);
-  const data = await obtenerPorCategoria(params4);
-  return responderOk(res, data);
-}
-
-export async function getTasaResolucion(req, res) {
-  const params4 = req.filtrosAnalitica || parseFiltros(req.query);
-  const data = await obtenerTasaResolucion(params4);
-  return responderOk(res, data);
-}
-
-export async function getPorPrioridad(req, res) {
-  const params4 = req.filtrosAnalitica || parseFiltros(req.query);
-  const data = await obtenerPorPrioridad(params4);
-  return responderOk(res, data);
-}
+export const analiticaController = new AnaliticaController();
+export const getPorPeriodo = analiticaController.getPorPeriodo;
+export const getPorCategoria = analiticaController.getPorCategoria;
+export const getTasaResolucion = analiticaController.getTasaResolucion;
+export const getPorPrioridad = analiticaController.getPorPrioridad;
+export const getResumen = analiticaController.getResumen;
+export default AnaliticaController;

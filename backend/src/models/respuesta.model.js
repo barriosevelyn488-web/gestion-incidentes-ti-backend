@@ -1,45 +1,30 @@
-// [Evelyn · T28 · SQL transaccional de respuestas_ia y fuentes_respuesta]
-import { pool } from '../config/db.js';
+import { BaseModel } from './base.model.js';
 
-export async function buscarRespuestaPorId(id) {
-  const [rows] = await pool.query(
-    'SELECT id, consulta_id, respuesta, pasos, fecha_respuesta FROM respuestas_ia WHERE id = ? LIMIT 1',
-    [id],
-  );
-  return rows[0] || null;
-}
+export class RespuestaModel extends BaseModel {
+  async guardarRespuestaConFuentes({ consultaId, textoRespuesta, pasos, fuentes }) {
+    return this.transaction(async (connection) => {
+      const [resInsert] = await connection.query(
+        'INSERT INTO respuestas_ia (consulta_id, respuesta, pasos) VALUES (?, ?, ?)',
+        [consultaId, textoRespuesta, JSON.stringify(pasos)]
+      );
+      const respuestaId = resInsert.insertId;
 
-/**
- * Ejecutado dentro de conTransaccion(): inserta la respuesta, sus fuentes verificadas
- * y actualiza la consulta a 'Respondida' en un único paso atómico.
- */
-export async function guardarRespuestaYFuentesTx(
-  connection,
-  { consultaId, solucionSugerida, pasos, fuentes },
-) {
-  const [resInsert] = await connection.query(
-    `INSERT INTO respuestas_ia (consulta_id, respuesta, pasos)
-     VALUES (?, ?, ?)`,
-    [consultaId, solucionSugerida, JSON.stringify(pasos)],
-  );
+      for (const fuente of fuentes) {
+        await connection.query(
+          'INSERT INTO fuentes_respuesta (respuesta_id, articulo_id, similitud) VALUES (?, ?, ?)',
+          [respuestaId, fuente.articulo_id, fuente.similitud]
+        );
+      }
 
-  const respuestaId = resInsert.insertId;
+      await connection.query(
+        "UPDATE consultas_ia SET estado = 'Respondida', detalle_error = NULL WHERE id = ?",
+        [consultaId]
+      );
 
-  for (const fuente of fuentes) {
-    const similitud = Number(Math.min(1, Math.max(0, Number(fuente.similitud || 0))).toFixed(4));
-    await connection.query(
-      `INSERT INTO fuentes_respuesta (respuesta_id, articulo_id, similitud)
-       VALUES (?, ?, ?)`,
-      [respuestaId, fuente.articulo_id, similitud],
-    );
+      return respuestaId;
+    });
   }
-
-  await connection.query(
-    `UPDATE consultas_ia
-     SET estado = 'Respondida', detalle_error = NULL
-     WHERE id = ?`,
-    [consultaId],
-  );
-
-  return respuestaId;
 }
+
+export const respuestaModel = new RespuestaModel();
+export default RespuestaModel;

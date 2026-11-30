@@ -1,19 +1,18 @@
-// [Evelyn · T09 · Junta errores de express-validator y lanza AppError 400]
 import { validationResult } from 'express-validator';
 import { AppError } from '../utils/AppError.js';
 
-export function validarCampos(req, _res, next) {
+export function validarCampos(req, res, next) {
   const resultado = validationResult(req);
   if (resultado.isEmpty()) {
     return next();
   }
 
-  const details = resultado.array({ onlyFirstError: true }).map((err) => ({
-    field: err.path || err.param || 'general',
-    message: err.msg,
+  const detalles = resultado.array({ onlyFirstError: true }).map((error) => ({
+    field: error.path || error.param || 'general',
+    message: error.msg,
   }));
 
-  return next(new AppError(400, 'VALIDATION_ERROR', details[0].message, details));
+  return next(new AppError(400, 'VALIDATION_ERROR', detalles[0].message, detalles));
 }
 
 export const validate = validarCampos;

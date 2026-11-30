@@ -1,4 +1,3 @@
-// [Evelyn · T09 · Junta todas las rutas bajo /api sin romper módulos aún en desarrollo]
 import { Router } from 'express';
 import swaggerRouter from '../config/swagger.js';
 import healthRouter from './health.routes.js';

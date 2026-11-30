@@ -1,4 +1,3 @@
-// [Evelyn · T30 · Convierte query -> [fecha_inicio, fecha_fin, categoria_id, prioridad]]
 import { AppError } from './AppError.js';
 
 export const PRIORIDADES_VALIDAS = ['Baja', 'Media', 'Alta', 'Crítica'];
@@ -11,10 +10,6 @@ function esFechaRealValida(texto) {
   return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === texto;
 }
 
-/**
- * Valida y normaliza los 4 filtros comunes de analítica:
- * retorna exactamente [fecha_inicio, fecha_fin, categoria_id, prioridad] con null cuando no se filtra.
- */
 export function parseFiltros(query = {}) {
   const detalles = [];
 

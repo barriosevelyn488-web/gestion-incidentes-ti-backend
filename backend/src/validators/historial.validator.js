@@ -1,4 +1,3 @@
-// [Evelyn · T29 · Validaciones de historial y calificación 1-5]
 import { body, param } from 'express-validator';
 
 export const validarIdParam = [

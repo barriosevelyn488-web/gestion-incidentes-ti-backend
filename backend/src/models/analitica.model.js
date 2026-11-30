@@ -1,115 +1,166 @@
-// [Evelyn · T30 · SQL parametrizado de Indicadores 1, 2, 4, 7 y tarjetas KPI (/resumen)]
-import { pool } from '../config/db.js';
+import { BaseModel } from './base.model.js';
 
-const WHERE_FILTROS = `
-  WHERE i.fecha_creacion >= COALESCE(?, '1970-01-01 00:00:00')
-    AND i.fecha_creacion <  COALESCE(DATE_ADD(?, INTERVAL 1 DAY), '9999-12-31 23:59:59')
-    AND i.categoria_id   =  COALESCE(?, i.categoria_id)
-    AND i.prioridad      =  COALESCE(?, i.prioridad)
-`;
+export class AnaliticaModel extends BaseModel {
+  armarWhere([fechaInicio, fechaFin, categoriaId, prioridad] = []) {
+    const condiciones = [];
+    const valores = [];
 
-export async function consultarPorPeriodo(params4) {
-  const sql = `
-    SELECT
-      DATE_FORMAT(i.fecha_creacion, '%Y-%m') AS periodo,
-      COUNT(*) AS incidentes,
-      SUM(COUNT(*)) OVER () AS total_global,
-      ROUND(COUNT(*) * 100.0 / NULLIF(SUM(COUNT(*)) OVER (), 0), 2) AS porcentaje
-    FROM incidentes i
-    ${WHERE_FILTROS}
-    GROUP BY DATE_FORMAT(i.fecha_creacion, '%Y-%m')
-    ORDER BY periodo ASC
-  `;
-  const [rows] = await pool.query(sql, params4);
-  const total = rows.length > 0 ? Number(rows[0].total_global) : 0;
+    if (fechaInicio) {
+      condiciones.push('i.fecha_creacion >= ?');
+      valores.push(`${fechaInicio} 00:00:00`);
+    }
+    if (fechaFin) {
+      condiciones.push('i.fecha_creacion <= ?');
+      valores.push(`${fechaFin} 23:59:59`);
+    }
+    if (categoriaId) {
+      condiciones.push('i.categoria_id = ?');
+      valores.push(categoriaId);
+    }
+    if (prioridad) {
+      condiciones.push('i.prioridad = ?');
+      valores.push(prioridad);
+    }
 
-  return {
-    data: rows.map((r) => ({
-      periodo: r.periodo,
-      incidentes: Number(r.incidentes),
-      porcentaje: Number(r.porcentaje),
-    })),
-    meta: { total },
-  };
+    const whereSql = condiciones.length > 0 ? `WHERE ${condiciones.join(' AND ')}` : '';
+    return { whereSql, valores };
+  }
+
+  calcularPorcentaje(cantidad, total) {
+    if (!total) return 0;
+    return Number(((cantidad * 100) / total).toFixed(2));
+  }
+
+  async obtenerTotal(whereSql, valores) {
+    const [rows] = await this.query(
+      `SELECT COUNT(*) AS total FROM incidentes i ${whereSql}`,
+      valores
+    );
+    return Number(rows[0]?.total || 0);
+  }
+
+  async porPeriodo(filtros4) {
+    const { whereSql, valores } = this.armarWhere(filtros4);
+    const total = await this.obtenerTotal(whereSql, valores);
+
+    const [rows] = await this.query(
+      `SELECT
+         DATE_FORMAT(i.fecha_creacion, '%Y-%m') AS periodo,
+         COUNT(*) AS incidentes
+       FROM incidentes i
+       ${whereSql}
+       GROUP BY periodo
+       ORDER BY periodo ASC`,
+      valores
+    );
+
+    return {
+      data: rows.map((r) => {
+        const incidentes = Number(r.incidentes);
+        return {
+          periodo: r.periodo,
+          incidentes,
+          porcentaje: this.calcularPorcentaje(incidentes, total),
+        };
+      }),
+      meta: { total },
+    };
+  }
+
+  async porCategoria(filtros4) {
+    const { whereSql, valores } = this.armarWhere(filtros4);
+    const total = await this.obtenerTotal(whereSql, valores);
+
+    const [rows] = await this.query(
+      `SELECT
+         c.id AS categoria_id,
+         c.nombre AS categoria,
+         COUNT(i.id) AS frecuencia
+       FROM incidentes i
+       JOIN categorias c ON i.categoria_id = c.id
+       ${whereSql}
+       GROUP BY c.id, c.nombre
+       ORDER BY frecuencia DESC, c.nombre ASC`,
+      valores
+    );
+
+    return rows.map((r) => {
+      const frecuencia = Number(r.frecuencia);
+      return {
+        categoria_id: Number(r.categoria_id),
+        categoria: r.categoria,
+        frecuencia,
+        porcentaje: this.calcularPorcentaje(frecuencia, total),
+      };
+    });
+  }
+
+  async tasaResolucion(filtros4) {
+    const { whereSql, valores } = this.armarWhere(filtros4);
+
+    const [rows] = await this.query(
+      `SELECT
+         COUNT(*) AS total,
+         SUM(CASE WHEN i.estado IN ('Resuelto', 'Cerrado') THEN 1 ELSE 0 END) AS resueltos,
+         SUM(CASE WHEN i.estado IN ('Abierto', 'En proceso') THEN 1 ELSE 0 END) AS pendientes
+       FROM incidentes i
+       ${whereSql}`,
+      valores
+    );
+
+    const total = Number(rows[0]?.total || 0);
+    const resueltos = Number(rows[0]?.resueltos || 0);
+    const pendientes = Number(rows[0]?.pendientes || 0);
+
+    return {
+      total,
+      resueltos,
+      pendientes,
+      tasa_resolucion_pct: this.calcularPorcentaje(resueltos, total),
+    };
+  }
+
+  async porPrioridad(filtros4) {
+    const { whereSql, valores } = this.armarWhere(filtros4);
+    const total = await this.obtenerTotal(whereSql, valores);
+
+    const [rows] = await this.query(
+      `SELECT
+         i.prioridad,
+         COUNT(*) AS frecuencia
+       FROM incidentes i
+       ${whereSql}
+       GROUP BY i.prioridad
+       ORDER BY FIELD(i.prioridad, 'Crítica', 'Alta', 'Media', 'Baja')`,
+      valores
+    );
+
+    return rows.map((r) => {
+      const frecuencia = Number(r.frecuencia);
+      return {
+        prioridad: r.prioridad,
+        frecuencia,
+        porcentaje: this.calcularPorcentaje(frecuencia, total),
+      };
+    });
+  }
+
+  async promedioHorasResolucion(filtros4) {
+    const { whereSql, valores } = this.armarWhere(filtros4);
+    const filtroResueltos = whereSql
+      ? `${whereSql} AND i.estado IN ('Resuelto', 'Cerrado') AND i.fecha_resolucion IS NOT NULL`
+      : "WHERE i.estado IN ('Resuelto', 'Cerrado') AND i.fecha_resolucion IS NOT NULL";
+
+    const [rows] = await this.query(
+      `SELECT ROUND(AVG(TIMESTAMPDIFF(MINUTE, i.fecha_creacion, i.fecha_resolucion) / 60), 2) AS promedio_horas
+       FROM incidentes i
+       ${filtroResueltos}`,
+      valores
+    );
+
+    return Number(rows[0]?.promedio_horas || 0);
+  }
 }
 
-export async function consultarPorCategoria(params4) {
-  const sql = `
-    SELECT
-      c.id AS categoria_id,
-      c.nombre AS categoria,
-      COUNT(i.id) AS frecuencia,
-      ROUND(COUNT(i.id) * 100.0 / NULLIF(SUM(COUNT(i.id)) OVER (), 0), 2) AS porcentaje
-    FROM incidentes i
-    INNER JOIN categorias c ON c.id = i.categoria_id
-    ${WHERE_FILTROS}
-    GROUP BY c.id, c.nombre
-    ORDER BY frecuencia DESC, c.nombre ASC
-  `;
-  const [rows] = await pool.query(sql, params4);
-  return rows.map((r) => ({
-    categoria_id: Number(r.categoria_id),
-    categoria: r.categoria,
-    frecuencia: Number(r.frecuencia),
-    porcentaje: Number(r.porcentaje),
-  }));
-}
-
-export async function consultarTasaResolucion(params4) {
-  const sql = `
-    SELECT
-      COUNT(*) AS total,
-      COALESCE(SUM(CASE WHEN i.estado IN ('Resuelto', 'Cerrado') THEN 1 ELSE 0 END), 0) AS resueltos,
-      COALESCE(SUM(CASE WHEN i.estado IN ('Abierto', 'En proceso') THEN 1 ELSE 0 END), 0) AS pendientes,
-      COALESCE(
-        ROUND(
-          SUM(CASE WHEN i.estado IN ('Resuelto', 'Cerrado') THEN 1 ELSE 0 END) * 100.0
-          / NULLIF(COUNT(*), 0),
-        2),
-      0) AS tasa_resolucion_pct
-    FROM incidentes i
-    ${WHERE_FILTROS}
-  `;
-  const [rows] = await pool.query(sql, params4);
-  const fila = rows[0] || {};
-  return {
-    total: Number(fila.total || 0),
-    resueltos: Number(fila.resueltos || 0),
-    pendientes: Number(fila.pendientes || 0),
-    tasa_resolucion_pct: Number(fila.tasa_resolucion_pct || 0),
-  };
-}
-
-export async function consultarPorPrioridad(params4) {
-  const sql = `
-    SELECT
-      i.prioridad,
-      COUNT(*) AS frecuencia,
-      ROUND(COUNT(*) * 100.0 / NULLIF(SUM(COUNT(*)) OVER (), 0), 2) AS porcentaje
-    FROM incidentes i
-    ${WHERE_FILTROS}
-    GROUP BY i.prioridad
-    ORDER BY FIELD(i.prioridad, 'Crítica', 'Alta', 'Media', 'Baja')
-  `;
-  const [rows] = await pool.query(sql, params4);
-  return rows.map((r) => ({
-    prioridad: r.prioridad,
-    frecuencia: Number(r.frecuencia),
-    porcentaje: Number(r.porcentaje),
-  }));
-}
-
-export async function consultarPromedioHorasGlobal(params4) {
-  const sql = `
-    SELECT
-      COALESCE(
-        ROUND(AVG(TIMESTAMPDIFF(MINUTE, i.fecha_creacion, i.fecha_resolucion) / 60.0), 2),
-      0) AS promedio_horas
-    FROM incidentes i
-    ${WHERE_FILTROS}
-      AND i.estado IN ('Resuelto', 'Cerrado')
-      AND i.fecha_resolucion IS NOT NULL
-  `;
-  const [rows] = await pool.query(sql, params4);
-  return Number(rows[0]?.promedio_horas || 0);
-}
+export const analiticaModel = new AnaliticaModel();
+export default AnaliticaModel;

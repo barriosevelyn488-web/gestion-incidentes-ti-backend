@@ -1,4 +1,3 @@
-// [Evelyn · T14 · Paginación segura (page >= 1, limit entre 1 y 100)]
 export function parsearPaginacion(query = {}) {
   const pageRaw = query.page !== undefined ? Number(query.page) : 1;
   const limitRaw = query.limit !== undefined ? Number(query.limit) : 20;

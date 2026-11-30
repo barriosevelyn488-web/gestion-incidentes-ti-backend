@@ -1,11 +1,22 @@
-// [Evelyn · T15 · Servicio de lectura de catálogos]
-import { listarCategorias } from '../models/categoria.model.js';
-import { listarUsuarios } from '../models/usuario.model.js';
+import { BaseService } from './base.service.js';
+import { categoriaModel as defaultCategoriaModel } from '../models/categoria.model.js';
+import { usuarioModel as defaultUsuarioModel } from '../models/usuario.model.js';
 
-export async function obtenerCategorias() {
-  return listarCategorias();
+export class CatalogosService extends BaseService {
+  constructor(categoriaModel = defaultCategoriaModel, usuarioModel = defaultUsuarioModel) {
+    super();
+    this.categoriaModel = categoriaModel;
+    this.usuarioModel = usuarioModel;
+  }
+
+  async obtenerCategorias() {
+    return this.categoriaModel.listar();
+  }
+
+  async obtenerUsuarios() {
+    return this.usuarioModel.listar();
+  }
 }
 
-export async function obtenerUsuarios() {
-  return listarUsuarios();
-}
+export const catalogosService = new CatalogosService();
+export default CatalogosService;

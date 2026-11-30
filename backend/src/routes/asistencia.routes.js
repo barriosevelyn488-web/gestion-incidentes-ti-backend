@@ -1,9 +1,5 @@
-// [Evelyn · T18·T28 · POST /api/incidentes/:id/asistencia y POST /api/articulos/reindexar]
 import { Router } from 'express';
-import {
-  postAsistenciaIncidente,
-  postReindexarConocimiento,
-} from '../controllers/asistencia.controller.js';
+import { asistenciaController } from '../controllers/asistencia.controller.js';
 import { validarCampos } from '../middlewares/validate.js';
 import { validarSolicitudAsistencia } from '../validators/asistencia.validator.js';
 
@@ -13,9 +9,9 @@ router.post(
   '/incidentes/:id/asistencia',
   validarSolicitudAsistencia,
   validarCampos,
-  postAsistenciaIncidente,
+  asistenciaController.postAsistencia
 );
 
-router.post('/articulos/reindexar', postReindexarConocimiento);
+router.post('/articulos/reindexar', asistenciaController.postReindexar);
 
 export default router;

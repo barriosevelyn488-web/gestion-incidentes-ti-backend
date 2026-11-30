@@ -1,4 +1,3 @@
-// [Evelyn · T09 · Error de aplicación con código HTTP y formato del contrato]
 export class AppError extends Error {
   constructor(status, code, message, details = []) {
     super(message);
