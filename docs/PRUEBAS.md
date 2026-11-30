@@ -21,7 +21,7 @@
 - **Pasos:** Registrar incidente 'Sin acceso a internet en piso 2, el Wi-Fi conecta pero no navega' → Consultar asistente.
 - **Resultado esperado:** Estado Respondida; 3-5 fuentes de categoría Conectividad con similitud ≥ umbral; pasos citan solo esas fuentes.
 - **Evidencia requerida:** Captura UI + JSON + filas en consultas_ia/fuentes_respuesta
-- **Resultado obtenido:** API correcta: Respondida, 4 fuentes de Conectividad (11, 13, 12, 15) y cada paso cita el artículo 11. Falta la captura de la interfaz.
+- **Resultado obtenido:** API correcta: Respondida, 4 fuentes de Conectividad (11, 13, 12, 15) sobre el umbral. Falta la captura de la interfaz.
 - **Evidencias:** `docs/pruebas/P01_conectividad.txt` y `docs/pruebas/P01_*.png`
 - **Estado:** Pendiente
 
@@ -31,7 +31,7 @@
 - **Pasos:** Consultar 'El ERP muestra error al ejecutar el módulo de facturación y se cierra'.
 - **Resultado esperado:** Artículos recuperados de Aplicaciones/Software coherentes; se muestran títulos y similitudes.
 - **Evidencia requerida:** Captura + respuesta de Qdrant en ejecución de n8n
-- **Resultado obtenido:** API correcta: Respondida, 3 fuentes de Aplicaciones (17, 21, 18) con similitud. Falta la captura.
+- **Resultado obtenido:** API correcta: Respondida, 3 fuentes de Aplicaciones (17, 21, 18). Falta la captura.
 - **Evidencias:** `docs/pruebas/P02_error_aplicacion.txt` y `docs/pruebas/P02_*.png`
 - **Estado:** Pendiente
 
@@ -41,7 +41,7 @@
 - **Pasos:** Consultar algo fuera de la KB, p. ej. 'La máquina de café del lobby no calienta el agua'.
 - **Resultado esperado:** Estado Sin resultados, fuentes vacías, mensaje de ausencia de información; meta.llm_invocado=false.
 - **Evidencia requerida:** Captura UI + ejecución n8n (rama sin resultados)
-- **Resultado obtenido:** API correcta: Sin resultados, sin fuentes, 0 recuperadas y llm_invocado false. Falta la captura de la interfaz.
+- **Resultado obtenido:** API correcta: Sin resultados, sin fuentes y llm_invocado false. Falta la captura.
 - **Evidencias:** `docs/pruebas/P03_sin_informacion.txt` y `docs/pruebas/P03_*.png`
 - **Estado:** Pendiente
 
@@ -71,7 +71,7 @@
 - **Pasos:** Identificar artículo que salió en P01 → PATCH estado Inactivo → repetir la consulta de P01.
 - **Resultado esperado:** El artículo ya no aparece como fuente; GET point en Qdrant → 404; en MySQL estado='Inactivo'.
 - **Evidencia requerida:** Capturas antes/después + Qdrant
-- **Resultado obtenido:** API correcta: PATCH Inactivo, punto 11 -> 404, y al repetir la consulta responde solo con los artículos 13, 12 y 15. Luego se restauró. Faltan las capturas.
+- **Resultado obtenido:** API correcta: PATCH Inactivo, punto 11 -> 404 y al repetir la consulta responde con los artículos 13, 12 y 15, sin el 11. Luego se restauró. Faltan las capturas.
 - **Evidencias:** `docs/pruebas/P06_desactivar_articulo.txt` y `docs/pruebas/P06_*.png`
 - **Estado:** Pendiente
 
@@ -91,8 +91,8 @@
 - **Pasos:** En n8n cambiar la credencial Gemini a una clave inválida (o docker compose stop n8n) → consultar asistente → restaurar.
 - **Resultado esperado:** Consulta registrada con estado Error; UI muestra mensaje y botón reintentar; la app no se cae.
 - **Evidencia requerida:** Captura UI + fila consultas_ia estado Error + ejecución n8n fallida
-- **Resultado obtenido:** API correcta: consulta en estado Error con detalle "API key not valid" y /api/health arriba. Falta la captura de la interfaz.
-- **Evidencias:** `docs/pruebas/P08_clave_invalida.txt` y `docs/pruebas/P08_*.png`
+- **Resultado obtenido:** API correcta con n8n detenido: consulta en estado Error (N8N_NETWORK_ERROR) y /api/health arriba. Falta la captura de la interfaz.
+- **Evidencias:** `docs/pruebas/P08_n8n_detenido.txt` y `docs/pruebas/P08_*.png`
 - **Estado:** Pendiente
 
 ## P09 · Historial de asistencias de un incidente

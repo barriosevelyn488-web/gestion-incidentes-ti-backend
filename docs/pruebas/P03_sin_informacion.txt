@@ -1,5 +1,6 @@
 P03
-Ejecutada el 30/11/2026 por API: Express (dev) con MySQL 8.0 temporal y la semilla del repositorio, n8n del repo base, Qdrant, embeddings gemini-embedding-2 y redacción con OpenAI gpt-4.1-mini. Umbral 0.67. Sin interfaz: el panel del asistente aún no está.
+Ejecutada el 30/11/2026 por API: backend de dev con autenticación integrada (commit a69a73f, AUTH_ENABLED sin activar), MySQL 8.0 temporal con 01 a 05, n8n del repo base, Qdrant, embeddings gemini-embedding-2 y redacción con OpenAI gpt-4.1-mini. Umbral 0.67. Sin interfaz.
+Sustituye a una ejecución anterior del mismo día que, por error, se atendió desde un proceso del backend con código antiguo que había quedado abierto.
 
 ## POST /api/incidentes -> HTTP 201
 id 153: Máquina de café. La máquina de café del lobby no calienta el agua
@@ -11,8 +12,8 @@ id 153: Máquina de café. La máquina de café del lobby no calienta el agua
     "consulta_id": 3,
     "incidente_id": 153,
     "estado": "Sin resultados",
-    "pregunta": "Máquina de café. La máquina de café del lobby no calienta el agua",
-    "fecha_consulta": "2026-11-30T11:32:35",
+    "pregunta": "¿Qué pasos técnicos debo aplicar para resolver este incidente?",
+    "fecha_consulta": "2026-11-30T11:49:05",
     "respuesta": null,
     "fuentes": [],
     "calificacion": null,

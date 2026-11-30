@@ -1,12 +1,13 @@
 P06
-Ejecutada el 30/11/2026 por API: Express (dev) con MySQL 8.0 temporal y la semilla del repositorio, n8n del repo base, Qdrant, embeddings gemini-embedding-2 y redacción con OpenAI gpt-4.1-mini. Umbral 0.67. Sin interfaz: el panel del asistente aún no está.
+Ejecutada el 30/11/2026 por API: backend de dev con autenticación integrada (commit a69a73f, AUTH_ENABLED sin activar), MySQL 8.0 temporal con 01 a 05, n8n del repo base, Qdrant, embeddings gemini-embedding-2 y redacción con OpenAI gpt-4.1-mini. Umbral 0.67. Sin interfaz.
+Sustituye a una ejecución anterior del mismo día que, por error, se atendió desde un proceso del backend con código antiguo que había quedado abierto.
 
 ## Antes
 GET punto 11 en Qdrant -> HTTP 200
 +----+--------+------------+---------------------+
 | id | estado | verificado | indexado_en         |
 +----+--------+------------+---------------------+
-| 11 | Activo |          1 | 2026-11-30 11:32:25 |
+| 11 | Activo |          1 | 2026-11-30 11:48:54 |
 +----+--------+------------+---------------------+
 
 ## PATCH /api/articulos/11/estado -> HTTP 200
@@ -32,21 +33,19 @@ GET punto 11 en Qdrant -> HTTP 404
     "consulta_id": 4,
     "incidente_id": 151,
     "estado": "Respondida",
-    "pregunta": "Sin acceso a internet en piso 2. El Wi-Fi conecta pero no navega",
-    "fecha_consulta": "2026-11-30T11:32:41",
+    "pregunta": "¿Qué pasos técnicos debo aplicar para resolver este incidente?",
+    "fecha_consulta": "2026-11-30T11:49:11",
     "respuesta": {
       "id": 3,
-      "solucion_sugerida": "Verificar y solucionar problemas de resolución DNS y conectividad Wi-Fi en el piso 2.",
+      "solucion_sugerida": "El problema parece estar relacionado con la resolución de nombres DNS, ya que el Wi-Fi conecta pero no navega. Se recomienda verificar la configuración del DNS y limpiar la caché DNS.",
       "pasos": [
-        "Confirmar si el problema ocurre a varios usuarios en la misma zona del piso 2 para descartar un problema individual [Artículo #13]",
-        "Verificar que el punto de acceso Wi-Fi esté encendido y con sus luces normales [Artículo #13]",
-        "Reiniciar el punto de acceso para intentar resolver problemas temporales de conexión [Artículo #13]",
-        "Ejecutar nslookup con un nombre conocido para confirmar si hay fallo en la resolución DNS [Artículo #12]",
-        "Ejecutar ipconfig /flushdns para limpiar la caché DNS del equipo [Artículo #12]",
+        "Ejecutar nslookup con un nombre conocido para confirmar el fallo en la resolución DNS [Artículo #12]",
+        "Ejecutar ipconfig /flushdns para limpiar la caché DNS [Artículo #12]",
         "En las propiedades del adaptador de red, dejar el DNS en automático o configurar el DNS interno de la empresa [Artículo #12]",
-        "Cerrar y abrir el navegador para aplicar los cambios de DNS [Artículo #12]"
+        "Cerrar y abrir el navegador para aplicar los cambios [Artículo #12]",
+        "Si el problema afecta a varios usuarios, revisar el servidor DNS de la empresa [Artículo #12]"
       ],
-      "fecha_respuesta": "2026-11-30T11:32:45"
+      "fecha_respuesta": "2026-11-30T11:49:15"
     },
     "fuentes": [
       {

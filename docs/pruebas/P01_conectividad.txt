@@ -1,5 +1,6 @@
 P01
-Ejecutada el 30/11/2026 por API: Express (dev) con MySQL 8.0 temporal y la semilla del repositorio, n8n del repo base, Qdrant, embeddings gemini-embedding-2 y redacción con OpenAI gpt-4.1-mini. Umbral 0.67. Sin interfaz: el panel del asistente aún no está.
+Ejecutada el 30/11/2026 por API: backend de dev con autenticación integrada (commit a69a73f, AUTH_ENABLED sin activar), MySQL 8.0 temporal con 01 a 05, n8n del repo base, Qdrant, embeddings gemini-embedding-2 y redacción con OpenAI gpt-4.1-mini. Umbral 0.67. Sin interfaz.
+Sustituye a una ejecución anterior del mismo día que, por error, se atendió desde un proceso del backend con código antiguo que había quedado abierto.
 
 ## POST /api/incidentes -> HTTP 201
 id 151: Sin acceso a internet en piso 2. El Wi-Fi conecta pero no navega
@@ -11,8 +12,8 @@ id 151: Sin acceso a internet en piso 2. El Wi-Fi conecta pero no navega
     "consulta_id": 1,
     "incidente_id": 151,
     "estado": "Respondida",
-    "pregunta": "Sin acceso a internet en piso 2. El Wi-Fi conecta pero no navega",
-    "fecha_consulta": "2026-11-30T11:32:25",
+    "pregunta": "¿Qué pasos técnicos debo aplicar para resolver este incidente?",
+    "fecha_consulta": "2026-11-30T11:48:54",
     "respuesta": {
       "id": 1,
       "solucion_sugerida": "El equipo está conectado al Wi-Fi pero no puede navegar, lo que indica un posible problema con la concesión DHCP o configuración de red corrupta. Se deben renovar las configuraciones de red y limpiar la caché DNS para intentar resolver el problema.",
@@ -20,10 +21,10 @@ id 151: Sin acceso a internet en piso 2. El Wi-Fi conecta pero no navega
         "Abrir una consola como administrador [Artículo #11]",
         "Ejecutar ipconfig /release y luego ipconfig /renew [Artículo #11]",
         "Ejecutar ipconfig /flushdns [Artículo #11]",
-        "Comprobar con ping 8.8.8.8 para verificar conectividad [Artículo #11]",
+        "Comprobar con ping 8.8.8.8 si hay respuesta [Artículo #11]",
         "Si el ping falla, ejecutar netsh winsock reset y reiniciar el equipo [Artículo #11]"
       ],
-      "fecha_respuesta": "2026-11-30T11:32:29"
+      "fecha_respuesta": "2026-11-30T11:48:59"
     },
     "fuentes": [
       {
