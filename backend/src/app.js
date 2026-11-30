@@ -5,6 +5,7 @@ import { config } from './config/config.js';
 import apiRouter from './routes/index.js';
 import { notFound } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
+import { apiRateLimit } from './middlewares/rateLimit.js';
 
 const app = express();
 
@@ -43,7 +44,7 @@ app.get('/', (req, res) => {
   });
 });
 
-app.use('/api', apiRouter);
+app.use('/api', apiRateLimit, apiRouter);
 
 app.use(notFound);
 app.use(errorHandler);
