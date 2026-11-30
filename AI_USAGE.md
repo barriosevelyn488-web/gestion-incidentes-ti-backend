@@ -48,6 +48,7 @@
 | 29/11/2026 | Majo | Claude Code | Exportación de flujos (`T47`) | La IA verificó los JSON, los importó en un n8n temporal y escribió la guía, a petición de Majo | Comprobado por línea de comandos con credenciales falsas; falta la importación desde la interfaz | PR #23 |
 | 30/11/2026 | Majo | Claude Code | Paso a POO y SOLID de artículos, indexación, tendencias y generador | La IA refactorizó el código a clases y escribió `docs/POO_SOLID_ARTICULOS_Y_ANALITICA.md` a petición de Majo | La IA comprobó que 41 respuestas y la semilla no cambian. Revisión de Majo pendiente | PR #31 |
 | 30/11/2026 | Majo | Claude Code | n8n público con ngrok (`T53`) | La IA adaptó el repo base, copió las credenciales entre contenedores, importó los flujos, abrió el túnel y documentó, a petición de Majo | Majo creó la cuenta de ngrok y la de n8n y puso el token. Verificado desde la dirección pública | `docs/deploy-n8n` |
+| 30/11/2026 | Majo | Claude Code | Informe de analítica, indicadores 3, 5 y 6 (`T41`) | La IA midió las cifras y redactó el borrador de interpretaciones y conclusiones a petición de Majo | Cifras comprobadas con SQL. Pendiente: que Majo revise, ajuste y haga suyas las conclusiones, y las capturas del dashboard | _(PR)_ |
 
 ## 5. Lo que NO se delega de forma ciega
 
