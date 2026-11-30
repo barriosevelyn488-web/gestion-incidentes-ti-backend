@@ -1,0 +1,11 @@
+-- Archivo: database/analitica/ind7_por_prioridad.sql
+-- Ejecutado sobre Aiven MySQL 8 (gestion_incidentes_ti)
+
++-----------+------------+------------+
+| prioridad | frecuencia | porcentaje |
++-----------+------------+------------+
+| Crítica   | 17         | 11.33      |
+| Alta      | 38         | 25.33      |
+| Media     | 64         | 42.67      |
+| Baja      | 31         | 20.67      |
++-----------+------------+------------+

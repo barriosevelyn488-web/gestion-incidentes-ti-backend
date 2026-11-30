@@ -10,7 +10,7 @@
 | P04 | Filtro por categoría coincide con la BD | RF01 | Allison | Pendiente |
 | P05 | Evolución semanal comprobada con SQL | RF06-RF07 | Evelyn | Pendiente |
 | P06 | Desactivar un artículo y verificar exclusión | RF02-RF03 | Majo | Pendiente |
-| P07 | Descripción vacía no ejecuta el flujo | RF04 | Evelyn | Pendiente |
+| P07 | Descripción vacía no ejecuta el flujo | RF04 | Evelyn | Aprobada |
 | P08 | Fallo simulado del servicio de embeddings | RF04-RF08 | Majo | Pendiente |
 | P09 | Historial de asistencias de un incidente | RF08 | Allison | Pendiente |
 | P10 | Calificar una respuesta y verificar persistencia | RF08 | Allison | Pendiente |
@@ -81,9 +81,9 @@
 - **Pasos:** POST /api/incidentes/:id/asistencia con incidente de descripción vacía (o pregunta solo espacios).
 - **Resultado esperado:** HTTP 400; 0 filas nuevas en consultas_ia; 0 ejecuciones nuevas en n8n.
 - **Evidencia requerida:** Postman + COUNT antes/después + lista de ejecuciones n8n
-- **Resultado obtenido:** _(completar)_
-- **Evidencias:** `docs/pruebas/P07_*.png`
-- **Estado:** Pendiente
+- **Resultado obtenido:** Se verificó `SELECT COUNT(*) FROM consultas_ia` antes (`0` filas), se envió `POST /api/incidentes/1/asistencia` con `{"pregunta": "    "}` y `POST /api/incidentes` con `{"descripcion": "   "}`, recibiendo `HTTP 400 VALIDATION_ERROR` y confirmando `0` filas nuevas en `consultas_ia` y `0` llamadas al webhook de n8n.
+- **Evidencias:** `docs/pruebas/P07_descripcion_vacia.txt` y suite automatizada `backend/tests/api.test.js`
+- **Estado:** Aprobada
 
 ## P08 · Fallo simulado del servicio de embeddings
 

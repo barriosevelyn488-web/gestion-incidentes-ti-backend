@@ -1,0 +1,6 @@
+Prueba P07 - Descripcion o pregunta vacia no ejecuta el flujo
+1. Conteo inicial en consultas_ia: 0
+2. Peticion: POST /api/incidentes/1/asistencia con body {"pregunta": "    "}
+3. Codigo HTTP recibido: 400
+4. Respuesta JSON: {"ok":false,"error":{"code":"VALIDATION_ERROR","message":"La pregunta o descripción enviada no puede estar vacía","details":[{"field":"pregunta","message":"La pregunta o descripción enviada no puede estar vacía"}]}}
+5. Conteo final en consultas_ia: 0 (0 filas nuevas creadas, 0 llamadas a n8n)
