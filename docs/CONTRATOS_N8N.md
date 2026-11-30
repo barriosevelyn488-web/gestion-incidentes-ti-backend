@@ -236,6 +236,8 @@ Eres un asistente de soporte técnico. Reglas:
 ```
 `codigo_error` ∈ `INVALID_INPUT`, `EMBEDDING_ERROR`, `VECTOR_DB_ERROR`, `LLM_ERROR`, `INVALID_LLM_OUTPUT`.
 
+Notas de la implementación: la generación usa un nodo HTTP (`generateContent`) con el modelo de `GEMINI_CHAT_MODEL`. `Sin resultados` puede llegar con `llm_invocado:true` si hubo artículos sobre el umbral pero el modelo respondió `SIN_INFORMACION`. Una cita a un artículo no recuperado produce `INVALID_LLM_OUTPUT`. `mensaje` se recorta a 300 caracteres.
+
 ### Qué hace Express con la respuesta
 
 | Respuesta n8n | Estado final de `consultas_ia` | Se guarda |
