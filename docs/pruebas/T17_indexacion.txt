@@ -1,0 +1,13 @@
+T17 y T19 · Flujo 1 con backend, MySQL 8.0 temporal, n8n 2.49.8, Gemini y Qdrant 1.20.2 (29/11/2026)
+
+POST /api/articulos/reindexar (primera vez):  indexados 22, eliminados 3, errores []  ->  22 puntos
+POST /api/articulos/reindexar (segunda vez):  indexados 22, eliminados 3, errores []  ->  22 puntos
+GET punto 11 (activo): 200. GET puntos 5 (inactivo), 14 y 25 (borrador): 404
+PATCH /api/articulos/11/estado Inactivo: indexacion ok, indexado_en null, GET punto 11: 404, 21 puntos
+PATCH /api/articulos/11/estado Activo:   indexacion ok, GET punto 11: 200, 22 puntos
+Punto 11: vector de 768; payload con articulo_id, titulo, categoria, problema, sintomas, causa,
+solucion, activo e indexado_en
+articulos [] -> ok false, estado Error, etapa validacion
+Webhook sin x-webhook-secret -> HTTP 403
+Modelo de embeddings inexistente (copia temporal del flujo): ok false, etapa embedding;
+con una eliminacion en el mismo lote: ok true, eliminados 1 y el fallo en errores

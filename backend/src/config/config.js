@@ -47,6 +47,6 @@ export const config = {
 
   rag: {
     topK: Number(process.env.RAG_TOP_K) || 5,
-    scoreThreshold: Number(process.env.RAG_SCORE_THRESHOLD) || 0.6,
+    scoreThreshold: Number(process.env.RAG_SCORE_THRESHOLD) || 0.67,
   },
 };
