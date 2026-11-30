@@ -22,3 +22,12 @@ Contratos y nodos: [docs/CONTRATOS_N8N.md](../docs/CONTRATOS_N8N.md)
 
 ## Antes de subir cambios
 - `pinData` vacío · sin claves en el JSON · `git grep -n "AIza"` = 0 resultados.
+
+## Preparar el entorno local (T12)
+
+1. En la raíz del repo, antes del primer arranque, crear `.env` con `N8N_ENCRYPTION_KEY` y `N8N_WEBHOOK_SECRET` propios (valores largos y aleatorios). Si la clave de cifrado cambia después, n8n no puede leer las credenciales guardadas.
+2. `docker compose up -d qdrant n8n`.
+3. Crear la colección e índice con las dos peticiones de [CONTRATOS_N8N.md](../docs/CONTRATOS_N8N.md), sección 1.
+4. En n8n, crear las credenciales Header Auth con estos nombres exactos: `Gemini API Key` y `Webhook Secret`.
+
+Evidencias: [colección](../docs/pruebas/T12_coleccion_qdrant.txt) y [embedding de 768](../docs/pruebas/T12_embedding.txt).

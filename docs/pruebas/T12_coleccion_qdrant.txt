@@ -1,0 +1,16 @@
+T12 · GET http://localhost:6333/collections/kb_articulos (29/11/2026, Qdrant 1.20.2)
+
+{
+  "status": "green",
+  "points_count": 0,
+  "vectors": {
+    "size": 768,
+    "distance": "Cosine"
+  },
+  "payload_schema": {
+    "activo": {
+      "data_type": "bool",
+      "points": 0
+    }
+  }
+}
