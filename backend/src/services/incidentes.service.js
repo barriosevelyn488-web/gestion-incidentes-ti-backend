@@ -1,81 +1,89 @@
-// [Evelyn · T14·T15 · Reglas de negocio de incidentes (FKs existentes y fechas coherentes)]
-import { buscarCategoriaPorId } from '../models/categoria.model.js';
-import { buscarUsuarioPorId } from '../models/usuario.model.js';
-import {
-  actualizarEstadoIncidente,
-  buscarIncidentePorId,
-  insertarIncidente,
-  listarIncidentesConConteo,
-} from '../models/incidente.model.js';
-import { AppError } from '../utils/AppError.js';
+import { BaseService } from './base.service.js';
+import { incidenteModel as defaultIncidenteModel } from '../models/incidente.model.js';
+import { categoriaModel as defaultCategoriaModel } from '../models/categoria.model.js';
+import { usuarioModel as defaultUsuarioModel } from '../models/usuario.model.js';
 import { construirMetaPaginacion, parsearPaginacion } from '../utils/paginacion.js';
 
-export async function listarIncidentes(query = {}) {
-  if (query.fecha_inicio && query.fecha_fin && query.fecha_inicio > query.fecha_fin) {
-    throw new AppError(400, 'VALIDATION_ERROR', 'fecha_inicio no puede ser mayor que fecha_fin', [
-      { field: 'fecha_inicio', message: 'fecha_inicio no puede ser mayor que fecha_fin' },
-    ]);
+export class IncidentesService extends BaseService {
+  constructor(
+    incidenteModel = defaultIncidenteModel,
+    categoriaModel = defaultCategoriaModel,
+    usuarioModel = defaultUsuarioModel
+  ) {
+    super();
+    this.incidenteModel = incidenteModel;
+    this.categoriaModel = categoriaModel;
+    this.usuarioModel = usuarioModel;
   }
 
-  const paginacion = parsearPaginacion(query);
-  const filtros = {
-    categoriaId: query.categoria_id ? Number(query.categoria_id) : null,
-    prioridad: query.prioridad ? String(query.prioridad).trim() : null,
-    estado: query.estado ? String(query.estado).trim() : null,
-    fechaInicio: query.fecha_inicio ? String(query.fecha_inicio).trim() : null,
-    fechaFin: query.fecha_fin ? String(query.fecha_fin).trim() : null,
-    q: query.q ? String(query.q).trim() : null,
-  };
+  async listar(query = {}) {
+    const { page, limit, offset } = parsearPaginacion(query);
 
-  const { items, total } = await listarIncidentesConConteo(filtros, paginacion);
-  const meta = construirMetaPaginacion(paginacion.page, paginacion.limit, total);
-  return { data: items, meta };
+    const filtros = {
+      categoriaId: query.categoria_id ? Number(query.categoria_id) : null,
+      prioridad: query.prioridad ? String(query.prioridad).trim() : null,
+      estado: query.estado ? String(query.estado).trim() : null,
+      fechaInicio: query.fecha_inicio ? String(query.fecha_inicio).trim() : null,
+      fechaFin: query.fecha_fin ? String(query.fecha_fin).trim() : null,
+      q: query.q ? String(query.q).trim() : null,
+    };
+
+    const { items, total } = await this.incidenteModel.listar(filtros, { limit, offset });
+    return {
+      data: items,
+      meta: construirMetaPaginacion(page, limit, total),
+    };
+  }
+
+  async obtenerPorId(id) {
+    const incidente = await this.incidenteModel.buscarPorId(Number(id));
+    if (!incidente) {
+      throw this.crearError(404, 'NOT_FOUND', `No existe un incidente con id ${id}`);
+    }
+    return incidente;
+  }
+
+  async crear(body) {
+    const categoriaId = Number(body.categoria_id);
+    const usuarioId = Number(body.usuario_id);
+
+    const categoria = await this.categoriaModel.buscarPorId(categoriaId);
+    if (!categoria) {
+      throw this.crearError(400, 'VALIDATION_ERROR', `No existe la categoría con id ${categoriaId}`, [
+        { field: 'categoria_id', message: 'La categoría indicada no existe' },
+      ]);
+    }
+
+    const usuario = await this.usuarioModel.buscarPorId(usuarioId);
+    if (!usuario) {
+      throw this.crearError(400, 'VALIDATION_ERROR', `No existe el usuario con id ${usuarioId}`, [
+        { field: 'usuario_id', message: 'El usuario indicado no existe' },
+      ]);
+    }
+
+    const nuevoId = await this.incidenteModel.crear({
+      titulo: String(body.titulo).trim(),
+      descripcion: String(body.descripcion).trim(),
+      categoriaId,
+      prioridad: body.prioridad || 'Media',
+      estado: body.estado || 'Abierto',
+      usuarioId,
+    });
+
+    return this.incidenteModel.buscarPorId(nuevoId);
+  }
+
+  async cambiarEstado(id, nuevoEstado) {
+    const incidenteId = Number(id);
+    const actual = await this.incidenteModel.buscarPorId(incidenteId);
+    if (!actual) {
+      throw this.crearError(404, 'NOT_FOUND', `No existe un incidente con id ${incidenteId}`);
+    }
+
+    await this.incidenteModel.actualizarEstado(incidenteId, nuevoEstado);
+    return this.incidenteModel.buscarPorId(incidenteId);
+  }
 }
 
-export async function obtenerDetalleIncidente(id) {
-  const incidente = await buscarIncidentePorId(id);
-  if (!incidente) {
-    throw new AppError(404, 'NOT_FOUND', `No se encontró el incidente #${id}`);
-  }
-  return incidente;
-}
-
-export async function registrarIncidente(datos) {
-  const [categoria, usuario] = await Promise.all([
-    buscarCategoriaPorId(datos.categoria_id),
-    buscarUsuarioPorId(datos.usuario_id),
-  ]);
-
-  if (!categoria) {
-    throw new AppError(422, 'INVALID_REFERENCE', `La categoría #${datos.categoria_id} no existe`, [
-      { field: 'categoria_id', message: 'Categoría inexistente' },
-    ]);
-  }
-
-  if (!usuario) {
-    throw new AppError(422, 'INVALID_REFERENCE', `El usuario #${datos.usuario_id} no existe`, [
-      { field: 'usuario_id', message: 'Usuario inexistente' },
-    ]);
-  }
-
-  const nuevoId = await insertarIncidente({
-    titulo: datos.titulo,
-    descripcion: datos.descripcion,
-    categoriaId: datos.categoria_id,
-    prioridad: datos.prioridad,
-    estado: datos.estado || 'Abierto',
-    usuarioId: datos.usuario_id,
-  });
-
-  return buscarIncidentePorId(nuevoId);
-}
-
-export async function cambiarEstadoIncidente(id, nuevoEstado) {
-  const existente = await buscarIncidentePorId(id);
-  if (!existente) {
-    throw new AppError(404, 'NOT_FOUND', `No se encontró el incidente #${id}`);
-  }
-
-  await actualizarEstadoIncidente(id, nuevoEstado);
-  return buscarIncidentePorId(id);
-}
+export const incidentesService = new IncidentesService();
+export default IncidentesService;

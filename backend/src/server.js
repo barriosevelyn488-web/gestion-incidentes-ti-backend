@@ -1,9 +1,6 @@
-// [Evelyn · T09 · app.listen: arranca el servidor HTTP en desarrollo y contenedor Docker]
 import app from './app.js';
-import { env } from './config/env.js';
+import { config } from './config/config.js';
 
-app.listen(env.port, () => {
-  console.log(
-    `[API] Servidor Express listo en http://localhost:${env.port}/api (Swagger: http://localhost:${env.port}/api/docs)`,
-  );
+app.listen(config.port, () => {
+  console.log(`Servidor corriendo en http://localhost:${config.port}/api`);
 });

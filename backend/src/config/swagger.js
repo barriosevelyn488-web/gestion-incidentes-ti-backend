@@ -1,4 +1,3 @@
-// [Evelyn · T37 · Sirve src/docs/openapi.yaml con Swagger UI en /api/docs]
 import { readFileSync } from 'node:fs';
 import { Router } from 'express';
 
@@ -29,11 +28,11 @@ const swaggerHtml = `<!doctype html>
 
 const swaggerRouter = Router();
 
-swaggerRouter.get('/openapi.yaml', (_req, res) => {
+swaggerRouter.get('/openapi.yaml', (req, res) => {
   res.type('text/yaml; charset=utf-8').send(especificacionYaml);
 });
 
-swaggerRouter.get('/', (_req, res) => {
+swaggerRouter.get('/', (req, res) => {
   res.type('text/html; charset=utf-8').send(swaggerHtml);
 });
 

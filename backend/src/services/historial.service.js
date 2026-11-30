@@ -1,46 +1,57 @@
-// [Evelyn · T29 · Servicio de historial de asistencias y calificación de utilidad (RF08)]
-import {
-  buscarCalificacionPorRespuestaId,
-  insertarCalificacion,
-} from '../models/calificacion.model.js';
-import {
-  listarConsultasPorIncidente,
-  obtenerConsultaCompletaPorId,
-} from '../models/consulta.model.js';
-import { buscarIncidentePorId } from '../models/incidente.model.js';
-import { buscarRespuestaPorId } from '../models/respuesta.model.js';
-import { AppError } from '../utils/AppError.js';
+import { BaseService } from './base.service.js';
+import { calificacionModel as defaultCalificacionModel } from '../models/calificacion.model.js';
+import { consultaModel as defaultConsultaModel } from '../models/consulta.model.js';
+import { incidenteModel as defaultIncidenteModel } from '../models/incidente.model.js';
 
-export async function obtenerHistorialPorIncidente(incidenteId) {
-  const incidente = await buscarIncidentePorId(incidenteId);
-  if (!incidente) {
-    throw new AppError(404, 'NOT_FOUND', `No se encontró el incidente #${incidenteId}`);
+export class HistorialService extends BaseService {
+  constructor(
+    incidenteModel = defaultIncidenteModel,
+    consultaModel = defaultConsultaModel,
+    calificacionModel = defaultCalificacionModel
+  ) {
+    super();
+    this.incidenteModel = incidenteModel;
+    this.consultaModel = consultaModel;
+    this.calificacionModel = calificacionModel;
   }
-  return listarConsultasPorIncidente(incidenteId);
+
+  async listarPorIncidente(incidenteId) {
+    const idNum = Number(incidenteId);
+    const incidente = await this.incidenteModel.buscarPorId(idNum);
+    if (!incidente) {
+      throw this.crearError(404, 'NOT_FOUND', `No existe un incidente con id ${idNum}`);
+    }
+    return this.consultaModel.listarPorIncidente(idNum);
+  }
+
+  async obtenerConsulta(consultaId) {
+    const consulta = await this.consultaModel.obtenerPorId(Number(consultaId));
+    if (!consulta) {
+      throw this.crearError(404, 'NOT_FOUND', `No existe una consulta IA con id ${consultaId}`);
+    }
+    return consulta;
+  }
+
+  async registrarCalificacion(respuestaId, { puntuacion, comentario }) {
+    const idNum = Number(respuestaId);
+
+    const existe = await this.calificacionModel.existeRespuesta(idNum);
+    if (!existe) {
+      throw this.crearError(404, 'NOT_FOUND', `No existe una respuesta IA con id ${idNum}`);
+    }
+
+    const previa = await this.calificacionModel.buscarPorRespuestaId(idNum);
+    if (previa) {
+      throw this.crearError(409, 'CONFLICT', 'Esta respuesta ya cuenta con una calificación registrada');
+    }
+
+    return this.calificacionModel.crear({
+      respuestaId: idNum,
+      puntuacion: Number(puntuacion),
+      comentario: comentario !== undefined ? String(comentario).trim() || null : null,
+    });
+  }
 }
 
-export async function obtenerDetalleConsulta(consultaId) {
-  const consulta = await obtenerConsultaCompletaPorId(consultaId);
-  if (!consulta) {
-    throw new AppError(404, 'NOT_FOUND', `No se encontró la consulta IA #${consultaId}`);
-  }
-  return consulta;
-}
-
-export async function calificarRespuestaIa(respuestaId, { puntuacion, comentario }) {
-  const respuesta = await buscarRespuestaPorId(respuestaId);
-  if (!respuesta) {
-    throw new AppError(404, 'NOT_FOUND', `No se encontró la respuesta IA #${respuestaId}`);
-  }
-
-  const yaCalificada = await buscarCalificacionPorRespuestaId(respuestaId);
-  if (yaCalificada) {
-    throw new AppError(409, 'CONFLICT', 'Esta respuesta de IA ya fue calificada anteriormente');
-  }
-
-  return insertarCalificacion({
-    respuestaId,
-    puntuacion,
-    comentario: comentario ? String(comentario).trim() : null,
-  });
-}
+export const historialService = new HistorialService();
+export default HistorialService;

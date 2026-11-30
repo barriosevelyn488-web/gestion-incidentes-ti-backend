@@ -1,16 +1,32 @@
-// [Evelyn · T18·T28 · Controlador de asistencia RAG y reindexación masiva]
-import {
-  ejecutarReindexacionMasiva,
-  solicitarAsistenciaRag,
-} from '../services/asistencia.service.js';
-import { responderOk } from '../utils/response.js';
+import { BaseController } from './base.controller.js';
+import { asistenciaService as defaultAsistenciaService } from '../services/asistencia.service.js';
 
-export async function postAsistenciaIncidente(req, res) {
-  const resultado = await solicitarAsistenciaRag(Number(req.params.id), req.body);
-  return responderOk(res, resultado, undefined, 201);
+export class AsistenciaController extends BaseController {
+  constructor(asistenciaService = defaultAsistenciaService) {
+    super();
+    this.asistenciaService = asistenciaService;
+  }
+
+  postAsistencia = async (req, res, next) => {
+    try {
+      const resultado = await this.asistenciaService.solicitarAsistencia(req.params.id, req.body);
+      return this.sendCreated(res, resultado);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  postReindexar = async (req, res, next) => {
+    try {
+      const resultado = await this.asistenciaService.reindexarConocimiento();
+      return this.sendSuccess(res, resultado);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
 }
 
-export async function postReindexarConocimiento(_req, res) {
-  const resumen = await ejecutarReindexacionMasiva();
-  return responderOk(res, resumen, undefined, 200);
-}
+export const asistenciaController = new AsistenciaController();
+export const postAsistencia = asistenciaController.postAsistencia;
+export const postReindexar = asistenciaController.postReindexar;
+export default AsistenciaController;

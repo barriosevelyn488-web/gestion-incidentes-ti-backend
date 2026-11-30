@@ -1,22 +1,42 @@
-// [Evelyn · T29 · Controlador de historial de consultas IA y calificaciones]
-import {
-  calificarRespuestaIa,
-  obtenerDetalleConsulta,
-  obtenerHistorialPorIncidente,
-} from '../services/historial.service.js';
-import { responderOk } from '../utils/response.js';
+import { BaseController } from './base.controller.js';
+import { historialService as defaultHistorialService } from '../services/historial.service.js';
 
-export async function getConsultasDeIncidente(req, res) {
-  const consultas = await obtenerHistorialPorIncidente(Number(req.params.id));
-  return responderOk(res, consultas);
+export class HistorialController extends BaseController {
+  constructor(historialService = defaultHistorialService) {
+    super();
+    this.historialService = historialService;
+  }
+
+  getHistorialIncidente = async (req, res, next) => {
+    try {
+      const lista = await this.historialService.listarPorIncidente(req.params.id);
+      return this.sendSuccess(res, lista);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  getDetalleConsulta = async (req, res, next) => {
+    try {
+      const consulta = await this.historialService.obtenerConsulta(req.params.id);
+      return this.sendSuccess(res, consulta);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  postCalificacion = async (req, res, next) => {
+    try {
+      const creada = await this.historialService.registrarCalificacion(req.params.id, req.body);
+      return this.sendCreated(res, creada);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
 }
 
-export async function getConsultaPorId(req, res) {
-  const consulta = await obtenerDetalleConsulta(Number(req.params.id));
-  return responderOk(res, consulta);
-}
-
-export async function postCalificacionRespuesta(req, res) {
-  const calificacion = await calificarRespuestaIa(Number(req.params.id), req.body);
-  return responderOk(res, calificacion, undefined, 201);
-}
+export const historialController = new HistorialController();
+export const getHistorialIncidente = historialController.getHistorialIncidente;
+export const getDetalleConsulta = historialController.getDetalleConsulta;
+export const postCalificacion = historialController.postCalificacion;
+export default HistorialController;

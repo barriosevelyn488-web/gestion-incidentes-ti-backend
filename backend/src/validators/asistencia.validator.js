@@ -1,4 +1,3 @@
-// [Evelyn · T28 · Validación previa de la consulta RAG; bloquea solo-espacios antes de n8n]
 import { body, param } from 'express-validator';
 
 export const validarSolicitudAsistencia = [
@@ -11,7 +10,6 @@ export const validarSolicitudAsistencia = [
     .isString()
     .withMessage('La pregunta debe ser texto')
     .custom((valor) => {
-      // Si se envía el campo pregunta (p. ej. "" o "   "), no puede estar vacío (Prueba 7)
       if (String(valor).trim().length === 0) {
         throw new Error('La pregunta o descripción enviada no puede estar vacía');
       }

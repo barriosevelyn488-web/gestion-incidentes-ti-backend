@@ -1,48 +1,60 @@
-// [Evelyn · T30 · Servicio de analítica: Indicadores 1, 2, 4, 7 y tarjetas resumen KPI]
-import {
-  consultarPorCategoria,
-  consultarPorPeriodo,
-  consultarPorPrioridad,
-  consultarPromedioHorasGlobal,
-  consultarTasaResolucion,
-} from '../models/analitica.model.js';
+import { BaseService } from './base.service.js';
+import { analiticaModel as defaultAnaliticaModel } from '../models/analitica.model.js';
+import { parseFiltros } from '../utils/filtros.js';
 
-export async function obtenerResumenAnalitica(params4) {
-  const [tasa, promedioHoras, categorias] = await Promise.all([
-    consultarTasaResolucion(params4),
-    consultarPromedioHorasGlobal(params4),
-    consultarPorCategoria(params4),
-  ]);
+export class AnaliticaService extends BaseService {
+  constructor(analiticaModel = defaultAnaliticaModel) {
+    super();
+    this.analiticaModel = analiticaModel;
+  }
 
-  const top = categorias[0] || null;
+  async porPeriodo(query) {
+    const filtros = parseFiltros(query);
+    return this.analiticaModel.porPeriodo(filtros);
+  }
 
-  return {
-    total: tasa.total,
-    resueltos: tasa.resueltos,
-    tasa_resolucion_pct: tasa.tasa_resolucion_pct,
-    promedio_horas: promedioHoras,
-    categoria_top: top
-      ? {
-          nombre: top.categoria,
-          total: top.frecuencia,
-          porcentaje: top.porcentaje,
-        }
-      : null,
-  };
+  async porCategoria(query) {
+    const filtros = parseFiltros(query);
+    return this.analiticaModel.porCategoria(filtros);
+  }
+
+  async tasaResolucion(query) {
+    const filtros = parseFiltros(query);
+    return this.analiticaModel.tasaResolucion(filtros);
+  }
+
+  async porPrioridad(query) {
+    const filtros = parseFiltros(query);
+    return this.analiticaModel.porPrioridad(filtros);
+  }
+
+  async resumen(query) {
+    const filtros = parseFiltros(query);
+
+    const [tasa, categorias, promedioHoras] = await Promise.all([
+      this.analiticaModel.tasaResolucion(filtros),
+      this.analiticaModel.porCategoria(filtros),
+      this.analiticaModel.promedioHorasResolucion(filtros),
+    ]);
+
+    const principal = categorias[0] || null;
+
+    return {
+      total_incidentes: tasa.total,
+      resueltos: tasa.resueltos,
+      pendientes: tasa.pendientes,
+      tasa_resolucion_pct: tasa.tasa_resolucion_pct,
+      tiempo_promedio_resolucion_horas: promedioHoras,
+      categoria_mas_recurrente: principal
+        ? {
+            id: principal.categoria_id,
+            nombre: principal.categoria,
+            frecuencia: principal.frecuencia,
+          }
+        : null,
+    };
+  }
 }
 
-export async function obtenerPorPeriodo(params4) {
-  return consultarPorPeriodo(params4);
-}
-
-export async function obtenerPorCategoria(params4) {
-  return consultarPorCategoria(params4);
-}
-
-export async function obtenerTasaResolucion(params4) {
-  return consultarTasaResolucion(params4);
-}
-
-export async function obtenerPorPrioridad(params4) {
-  return consultarPorPrioridad(params4);
-}
+export const analiticaService = new AnaliticaService();
+export default AnaliticaService;
