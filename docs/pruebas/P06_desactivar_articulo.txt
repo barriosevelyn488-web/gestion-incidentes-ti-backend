@@ -1,0 +1,30 @@
+P06
+Ejecutada el 30/11/2026 por API: Express (dev) con MySQL 8.0 temporal y la semilla del repositorio, n8n del repo base, Qdrant y Gemini. Umbral 0.67. Sin interfaz: el panel del asistente aún no está.
+Falta repetir la consulta de la prueba 1 (límite de solicitudes de Gemini).
+
+## Antes
+GET punto 11 en Qdrant -> HTTP 200
++----+--------+------------+---------------------+
+| id | estado | verificado | indexado_en         |
++----+--------+------------+---------------------+
+| 11 | Activo |          1 | 2026-11-30 10:31:15 |
++----+--------+------------+---------------------+
+
+## PATCH /api/articulos/11/estado -> HTTP 200
+{
+  "meta": {
+    "indexacion": "ok"
+  },
+  "estado": "Inactivo"
+}
+
+## Después de desactivar
+GET punto 11 en Qdrant -> HTTP 404
++----+----------+------------+-------------+
+| id | estado   | verificado | indexado_en |
++----+----------+------------+-------------+
+| 11 | Inactivo |          1 | NULL        |
++----+----------+------------+-------------+
+
+## Restaurado: PATCH Activo -> HTTP 200
+meta {'indexacion': 'ok'}; GET punto 11 -> HTTP 200

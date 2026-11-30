@@ -21,8 +21,8 @@
 - **Pasos:** Registrar incidente 'Sin acceso a internet en piso 2, el Wi-Fi conecta pero no navega' → Consultar asistente.
 - **Resultado esperado:** Estado Respondida; 3-5 fuentes de categoría Conectividad con similitud ≥ umbral; pasos citan solo esas fuentes.
 - **Evidencia requerida:** Captura UI + JSON + filas en consultas_ia/fuentes_respuesta
-- **Resultado obtenido:** _(completar)_
-- **Evidencias:** `docs/pruebas/P01_*.png`
+- **Resultado obtenido:** Intento por API el 30/11: la consulta quedó en Error por límite de solicitudes de Gemini (429). Hay que repetirla.
+- **Evidencias:** `docs/pruebas/P01_intento_limite_gemini.txt` y `docs/pruebas/P01_*.png`
 - **Estado:** Pendiente
 
 ## P02 · Error de ejecución en una aplicación
@@ -31,7 +31,7 @@
 - **Pasos:** Consultar 'El ERP muestra error al ejecutar el módulo de facturación y se cierra'.
 - **Resultado esperado:** Artículos recuperados de Aplicaciones/Software coherentes; se muestran títulos y similitudes.
 - **Evidencia requerida:** Captura + respuesta de Qdrant en ejecución de n8n
-- **Resultado obtenido:** _(completar)_
+- **Resultado obtenido:** No ejecutada: depende de la redacción de Gemini, limitada el 30/11.
 - **Evidencias:** `docs/pruebas/P02_*.png`
 - **Estado:** Pendiente
 
@@ -41,8 +41,8 @@
 - **Pasos:** Consultar algo fuera de la KB, p. ej. 'La máquina de café del lobby no calienta el agua'.
 - **Resultado esperado:** Estado Sin resultados, fuentes vacías, mensaje de ausencia de información; meta.llm_invocado=false.
 - **Evidencia requerida:** Captura UI + ejecución n8n (rama sin resultados)
-- **Resultado obtenido:** _(completar)_
-- **Evidencias:** `docs/pruebas/P03_*.png`
+- **Resultado obtenido:** API correcta: Sin resultados, sin fuentes, 0 recuperadas y llm_invocado false. Falta la captura de la interfaz.
+- **Evidencias:** `docs/pruebas/P03_sin_informacion.txt` y `docs/pruebas/P03_*.png`
 - **Estado:** Pendiente
 
 ## P04 · Filtro por categoría coincide con la BD
@@ -71,8 +71,8 @@
 - **Pasos:** Identificar artículo que salió en P01 → PATCH estado Inactivo → repetir la consulta de P01.
 - **Resultado esperado:** El artículo ya no aparece como fuente; GET point en Qdrant → 404; en MySQL estado='Inactivo'.
 - **Evidencia requerida:** Capturas antes/después + Qdrant
-- **Resultado obtenido:** _(completar)_
-- **Evidencias:** `docs/pruebas/P06_*.png`
+- **Resultado obtenido:** Correcto en Qdrant y MySQL: PATCH Inactivo con indexacion ok, punto 11 -> 404, estado Inactivo; luego se restauró. Falta repetir la consulta de P01.
+- **Evidencias:** `docs/pruebas/P06_desactivar_articulo.txt` y `docs/pruebas/P06_*.png`
 - **Estado:** Pendiente
 
 ## P07 · Descripción vacía no ejecuta el flujo
@@ -91,8 +91,8 @@
 - **Pasos:** En n8n cambiar la credencial Gemini a una clave inválida (o docker compose stop n8n) → consultar asistente → restaurar.
 - **Resultado esperado:** Consulta registrada con estado Error; UI muestra mensaje y botón reintentar; la app no se cae.
 - **Evidencia requerida:** Captura UI + fila consultas_ia estado Error + ejecución n8n fallida
-- **Resultado obtenido:** _(completar)_
-- **Evidencias:** `docs/pruebas/P08_*.png`
+- **Resultado obtenido:** API correcta: consulta en estado Error con detalle "API key not valid" y /api/health arriba. Falta la captura de la interfaz.
+- **Evidencias:** `docs/pruebas/P08_clave_invalida.txt` y `docs/pruebas/P08_*.png`
 - **Estado:** Pendiente
 
 ## P09 · Historial de asistencias de un incidente
