@@ -46,6 +46,7 @@
 | 29/11/2026 | Majo | Claude Code | Calibración del umbral (`T36`) | La IA redactó las 12 consultas, midió los puntajes, propuso 0.67 y escribió `EVALUACION_RAG.md`, a petición de Majo | Medido con Gemini y Qdrant reales; P1 a P3 repetidas. Revisión de Majo pendiente | PR #21 |
 | 29/11/2026 | Majo | Claude Code | Endpoints de analítica 3, 5 y 6 (`T31`) | La IA escribió la fila de `tendencias` y `tests/tendencias.test.js` a petición de Majo | La IA comparó el JSON con los `.sql` en cinco juegos de filtros. Revisión de Majo pendiente | PR #22 |
 | 29/11/2026 | Majo | Claude Code | Exportación de flujos (`T47`) | La IA verificó los JSON, los importó en un n8n temporal y escribió la guía, a petición de Majo | Comprobado por línea de comandos con credenciales falsas; falta la importación desde la interfaz | PR #23 |
+| 30/11/2026 | Majo | Claude Code | n8n público con ngrok (`T53`) | La IA adaptó el repo base, copió las credenciales entre contenedores, importó los flujos, abrió el túnel y documentó, a petición de Majo | Majo creó la cuenta de ngrok y la de n8n y puso el token. Verificado desde la dirección pública | `docs/deploy-n8n` |
 
 ## 5. Lo que NO se delega de forma ciega
 
