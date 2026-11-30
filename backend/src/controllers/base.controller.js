@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 export class BaseController {
   sendSuccess(res, data, meta = undefined, statusCode = 200) {
     const cuerpo = { ok: true, data };

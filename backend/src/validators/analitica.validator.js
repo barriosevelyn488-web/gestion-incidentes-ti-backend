@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { parseFiltros } from '../utils/filtros.js';
 
 export function validarFiltrosAnalitica(req, _res, next) {

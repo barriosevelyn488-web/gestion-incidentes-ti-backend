@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import rateLimit from 'express-rate-limit';
 import { config } from '../config/config.js';
 

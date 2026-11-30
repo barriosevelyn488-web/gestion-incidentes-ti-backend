@@ -1,3 +1,4 @@
+-- Autora: Evelyn Barrios
 CREATE DATABASE IF NOT EXISTS gestion_incidentes_ti;
 USE gestion_incidentes_ti;
 

@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { Database } from '../config/Database.js';
 
 export class BaseModel {

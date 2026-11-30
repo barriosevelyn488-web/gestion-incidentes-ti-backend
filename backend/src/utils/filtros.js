@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { AppError } from './AppError.js';
 
 export const PRIORIDADES_VALIDAS = ['Baja', 'Media', 'Alta', 'Crítica'];

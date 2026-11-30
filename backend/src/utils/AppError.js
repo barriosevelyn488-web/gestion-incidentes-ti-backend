@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 export class AppError extends Error {
   constructor(status, code, message, details = []) {
     super(message);

@@ -1,3 +1,4 @@
+-- Autora: Evelyn Barrios
 USE gestion_incidentes_ti;
 
 -- Indicador 2: Cantidad de incidentes por categoría y su porcentaje

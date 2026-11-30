@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { BaseEntity } from './BaseEntity.js';
 
 export class Categoria extends BaseEntity {

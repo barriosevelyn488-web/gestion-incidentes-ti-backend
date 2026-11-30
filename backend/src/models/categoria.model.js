@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { BaseModel } from './base.model.js';
 import { Categoria } from '../entities/Categoria.js';
 

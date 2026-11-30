@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { Router } from 'express';
 import { analiticaController } from '../controllers/analitica.controller.js';
 import { validarFiltrosAnalitica } from '../validators/analitica.validator.js';

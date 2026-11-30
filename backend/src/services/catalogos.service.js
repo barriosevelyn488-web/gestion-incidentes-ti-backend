@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { BaseService } from './base.service.js';
 import { categoriaModel as defaultCategoriaModel } from '../models/categoria.model.js';
 import { usuarioModel as defaultUsuarioModel } from '../models/usuario.model.js';

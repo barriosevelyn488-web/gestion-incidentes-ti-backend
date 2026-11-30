@@ -1,3 +1,4 @@
+// Autora: Evelyn Barrios
 import { BaseService } from './base.service.js';
 import { n8nClient as defaultN8nClient } from '../clients/n8n.client.js';
 import { config } from '../config/config.js';
