@@ -1,34 +1,43 @@
 // [Majo · T19 · Sincronización de artículos con n8n, sin red ni base de datos]
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { crearServicioIndexacion } from '../src/services/indexacion.service.js';
+import { Articulo } from '../src/entities/Articulo.js';
+import { IndexacionService } from '../src/services/indexacion.service.js';
 
-const ACTIVO = {
+const FILA = {
   id: 7,
   titulo: 'Equipo sin navegación',
   problema: 'p',
   sintomas: 's',
   causa: 'c',
   solucion: 'x',
-  categoria: { id: 3, nombre: 'Conectividad' },
+  categoria_id: 3,
+  categoria_nombre: 'Conectividad',
   estado: 'Activo',
-  verificado: true,
+  verificado: 1,
   indexado_en: null,
 };
-const INACTIVO = { ...ACTIVO, estado: 'Inactivo' };
-const BORRADOR = { ...ACTIVO, estado: 'Borrador', verificado: false };
+const articulo = (cambios = {}) => new Articulo({ ...FILA, ...cambios });
+const ACTIVO = articulo();
+const INACTIVO = articulo({ estado: 'Inactivo' });
+const BORRADOR = articulo({ estado: 'Borrador', verificado: 0 });
 
-function preparar(enviar = async () => ({ ok: true, errores: [] })) {
+function preparar(responder = async () => ({ ok: true, errores: [] })) {
   const enviados = [];
   const marcas = [];
-  const sincronizar = crearServicioIndexacion({
-    enviar: async (articulo) => {
-      enviados.push(articulo);
-      return enviar(articulo);
+  const n8nClient = {
+    syncArticulo: async (datos) => {
+      enviados.push(datos);
+      return responder(datos);
     },
-    marcar: async (id, indexado) => marcas.push([id, indexado]),
-  });
-  return { sincronizar, enviados, marcas };
+  };
+  const articuloModel = { guardarIndexadoEn: async (id, indexado) => marcas.push([id, indexado]) };
+  const servicio = new IndexacionService(n8nClient, articuloModel);
+  return {
+    sincronizar: (...args) => servicio.sincronizar(...args),
+    enviados,
+    marcas,
+  };
 }
 
 describe('RF03: sincronización de artículos', () => {
@@ -55,7 +64,7 @@ describe('RF03: sincronización de artículos', () => {
 
   it('reintenta la eliminación si indexado_en sigue con fecha', async () => {
     const { sincronizar, enviados } = preparar();
-    const rezagado = { ...INACTIVO, indexado_en: '2026-11-29T10:00:00' };
+    const rezagado = articulo({ estado: 'Inactivo', indexado_en: '2026-11-29 10:00:00' });
     assert.equal(await sincronizar(rezagado, rezagado), 'ok');
     assert.equal(enviados.length, 1);
   });

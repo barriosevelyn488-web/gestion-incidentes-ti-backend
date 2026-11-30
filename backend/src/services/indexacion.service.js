@@ -1,45 +1,45 @@
-// [Majo · T19 · Arma el lote para kb-index y guarda indexado_en]
-import { syncArticulo } from '../clients/n8n.client.js';
-import { guardarIndexadoEn } from '../models/articulo.model.js';
+// [Majo · T19 · Sincroniza un artículo con el Flujo 1 y registra indexado_en]
+import { BaseService } from './base.service.js';
+import { n8nClient as clienteN8n } from '../clients/n8n.client.js';
+import { articuloModel as modeloArticulos } from '../models/articulo.model.js';
 
-export const esIndexable = (articulo) => articulo.estado === 'Activo' && articulo.verificado;
+export class IndexacionService extends BaseService {
+  // Las dependencias se reciben: en las pruebas se sustituyen sin red ni base de datos.
+  constructor(n8nClient = clienteN8n, articuloModel = modeloArticulos) {
+    super();
+    this.n8nClient = n8nClient;
+    this.articuloModel = articuloModel;
+  }
 
-// Forma que espera el Flujo 1 (docs/CONTRATOS_N8N.md).
-const paraN8n = (articulo) => ({
-  id: articulo.id,
-  titulo: articulo.titulo,
-  problema: articulo.problema,
-  sintomas: articulo.sintomas,
-  causa: articulo.causa,
-  solucion: articulo.solucion,
-  categoria: articulo.categoria?.nombre ?? 'General',
-  estado: articulo.estado,
-  verificado: articulo.verificado,
-});
-
-export function crearServicioIndexacion({
-  enviar = syncArticulo,
-  marcar = guardarIndexadoEn,
-} = {}) {
   // Devuelve 'ok', 'pendiente' o 'no_aplica'. Nunca lanza por un fallo de n8n:
   // el artículo ya está guardado y no se debe perder.
-  return async function sincronizarArticulo(articulo, anterior = null) {
-    const indexable = esIndexable(articulo);
-    const pudoEstarEnQdrant =
-      Boolean(articulo.indexado_en) || (anterior !== null && esIndexable(anterior));
-    if (!indexable && !pudoEstarEnQdrant) return 'no_aplica';
-
-    try {
-      const respuesta = await enviar(paraN8n(articulo));
-      if (respuesta?.ok !== true || respuesta.errores?.length > 0) return 'pendiente';
-    } catch {
-      return 'pendiente';
-    }
+  async sincronizar(articulo, anterior = null) {
+    if (!this.requiereAviso(articulo, anterior)) return 'no_aplica';
+    if (!(await this.enviar(articulo))) return 'pendiente';
 
     // indexado_en con fecha si quedó en Qdrant; NULL si se eliminó.
-    await marcar(articulo.id, indexable);
+    await this.articuloModel.guardarIndexadoEn(articulo.id, articulo.esIndexable());
     return 'ok';
-  };
+  }
+
+  // Hay que avisar si debe estar en Qdrant o si pudo haber quedado allí.
+  requiereAviso(articulo, anterior) {
+    return (
+      articulo.esIndexable() ||
+      Boolean(articulo.indexado_en) ||
+      Boolean(anterior?.esIndexable())
+    );
+  }
+
+  async enviar(articulo) {
+    try {
+      const respuesta = await this.n8nClient.syncArticulo(articulo.paraN8n());
+      return respuesta?.ok === true && !(respuesta.errores?.length > 0);
+    } catch {
+      return false;
+    }
+  }
 }
 
-export const sincronizarArticulo = crearServicioIndexacion();
+export const indexacionService = new IndexacionService();
+export default IndexacionService;
