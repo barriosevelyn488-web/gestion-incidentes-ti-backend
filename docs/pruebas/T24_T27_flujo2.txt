@@ -1,0 +1,21 @@
+T24 y T27 · Flujo 2 con n8n 2.49.8, Qdrant 1.20.2, gemini-embedding-2 y gemini-3.6-flash (29/11/2026)
+top_k 5. Ensayo del flujo: las evidencias de las pruebas obligatorias (T38) se toman desde la interfaz.
+
+Umbral 0.60
+P1 conectividad: Respondida, llm_invocado true
+   fuentes 11 (0.7666), 13 (0.7213), 12 (0.7021), 15 (0.6967), 16 (0.6626)
+P2 error del ERP: Respondida
+   fuentes 17 (0.8663), 21 (0.6656), 18 (0.6609), 2 (0.6514), 20 (0.6473)
+P3 máquina de café: Sin resultados, pero recupera 3 artículos y SÍ llama al modelo
+
+Umbral 0.62
+P3: Sin resultados, 0 recuperadas, llm_invocado false
+P1 y P2: las mismas 5 fuentes que con 0.60
+
+Errores (copias temporales del flujo o servicio detenido)
+Consulta vacía: INVALID_INPUT. Embedding: EMBEDDING_ERROR. Qdrant detenido: VECTOR_DB_ERROR.
+Generación: LLM_ERROR. Webhook sin secreto: HTTP 403.
+Nodo "Validar respuesta": 10 salidas simuladas del modelo (citas ajenas, texto no JSON, null, SIN_INFORMACION).
+
+A través de Express (POST /api/incidentes/:id/asistencia) con MySQL temporal
+P1: 201 Respondida, respuesta y 5 fuentes guardadas. P3: 201 Sin resultados, sin fuentes.
