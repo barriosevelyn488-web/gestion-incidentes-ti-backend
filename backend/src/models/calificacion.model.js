@@ -10,6 +10,19 @@ export class CalificacionModel extends BaseModel {
     return Boolean(rows[0]);
   }
 
+  async obtenerPropietarioRespuesta(respuestaId) {
+    const [rows] = await this.query(
+      `SELECT i.usuario_id
+       FROM respuestas_ia r
+       JOIN consultas_ia c ON r.consulta_id = c.id
+       JOIN incidentes i ON c.incidente_id = i.id
+       WHERE r.id = ?
+       LIMIT 1`,
+      [respuestaId]
+    );
+    return rows[0] ? Number(rows[0].usuario_id) : null;
+  }
+
   async buscarPorRespuestaId(respuestaId) {
     const [rows] = await this.query(
       'SELECT id, respuesta_id, puntuacion, comentario, fecha_calificacion FROM calificaciones WHERE respuesta_id = ? LIMIT 1',

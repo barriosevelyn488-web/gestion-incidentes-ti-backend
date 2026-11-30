@@ -32,6 +32,10 @@ export class IncidenteModel extends BaseModel {
       const busqueda = `%${filtros.q}%`;
       params.push(busqueda, busqueda);
     }
+    if (filtros.usuarioId) {
+      condiciones.push('i.usuario_id = ?');
+      params.push(filtros.usuarioId);
+    }
 
     const whereSql = condiciones.length > 0 ? `WHERE ${condiciones.join(' AND ')}` : '';
     return { whereSql, params };
