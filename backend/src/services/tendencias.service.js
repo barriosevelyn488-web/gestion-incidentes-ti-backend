@@ -1,51 +1,61 @@
 // [Majo · T31 · Ind 3, 5 y 6: da a las filas la forma del contrato]
-import {
-  consultarCategoriaRecurrente,
-  consultarTendencia,
-  consultarTiempoResolucion,
-} from '../models/tendencias.model.js';
+import { BaseService } from './base.service.js';
+import { tendenciasModel as modeloTendencias } from '../models/tendencias.model.js';
 
-export async function obtenerTendencia(params4, granularidad = 'semana') {
-  const filas = await consultarTendencia(params4, granularidad);
-  return filas.map((f) => ({
-    periodo: f.periodo,
-    inicio: f.inicio,
-    total: Number(f.total),
-    // La primera fila no tiene periodo anterior: se conserva null, no 0.
-    variacion: f.variacion === null ? null : Number(f.variacion),
-  }));
-}
+export class TendenciasService extends BaseService {
+  constructor(tendenciasModel = modeloTendencias) {
+    super();
+    this.tendenciasModel = tendenciasModel;
+  }
 
-export async function obtenerTiempoResolucion(params4) {
-  const filas = await consultarTiempoResolucion(params4);
-  return filas.map((f) => ({
-    categoria: f.categoria,
-    resueltos: Number(f.resueltos),
-    promedio_horas: Number(f.promedio_horas),
-    min_horas: Number(f.min_horas),
-    max_horas: Number(f.max_horas),
-  }));
-}
+  async tendencia(filtros4, granularidad = 'semana') {
+    const filas = await this.tendenciasModel.tendencia(filtros4, granularidad);
+    return filas.map((f) => ({
+      periodo: f.periodo,
+      inicio: f.inicio,
+      total: Number(f.total),
+      // La primera fila no tiene periodo anterior: se conserva null, no 0.
+      variacion: f.variacion === null ? null : Number(f.variacion),
+    }));
+  }
 
-export function armarCategoriaRecurrente(filas) {
-  const primera = filas[0];
-  return {
-    top: primera
-      ? {
-          categoria: primera.categoria,
-          total: Number(primera.total_categoria),
-          porcentaje: Number(primera.porcentaje_categoria),
-        }
-      : null,
-    problemas: filas.map((f) => ({
+  async tiempoResolucion(filtros4) {
+    const filas = await this.tendenciasModel.tiempoResolucion(filtros4);
+    return filas.map((f) => ({
       categoria: f.categoria,
-      problema: f.problema,
-      ocurrencias: Number(f.ocurrencias),
-      porcentaje_en_categoria: Number(f.porcentaje_en_categoria),
-    })),
-  };
+      resueltos: Number(f.resueltos),
+      promedio_horas: Number(f.promedio_horas),
+      min_horas: Number(f.min_horas),
+      max_horas: Number(f.max_horas),
+    }));
+  }
+
+  async categoriaRecurrente(filtros4) {
+    const filas = await this.tendenciasModel.categoriaRecurrente(filtros4);
+    return {
+      // Las filas vienen ordenadas: la primera es de la categoría más recurrente.
+      top: filas[0] ? this.aTop(filas[0]) : null,
+      problemas: filas.map((f) => this.aProblema(f)),
+    };
+  }
+
+  aTop(fila) {
+    return {
+      categoria: fila.categoria,
+      total: Number(fila.total_categoria),
+      porcentaje: Number(fila.porcentaje_categoria),
+    };
+  }
+
+  aProblema(fila) {
+    return {
+      categoria: fila.categoria,
+      problema: fila.problema,
+      ocurrencias: Number(fila.ocurrencias),
+      porcentaje_en_categoria: Number(fila.porcentaje_en_categoria),
+    };
+  }
 }
 
-export async function obtenerCategoriaRecurrente(params4) {
-  return armarCategoriaRecurrente(await consultarCategoriaRecurrente(params4));
-}
+export const tendenciasService = new TendenciasService();
+export default TendenciasService;
