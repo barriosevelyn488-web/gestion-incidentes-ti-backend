@@ -1,18 +1,18 @@
 P03
-Ejecutada el 30/11/2026 por API: Express (dev) con MySQL 8.0 temporal y la semilla del repositorio, n8n del repo base, Qdrant y Gemini. Umbral 0.67. Sin interfaz: el panel del asistente aún no está.
+Ejecutada el 30/11/2026 por API: Express (dev) con MySQL 8.0 temporal y la semilla del repositorio, n8n del repo base, Qdrant, embeddings gemini-embedding-2 y redacción con OpenAI gpt-4.1-mini. Umbral 0.67. Sin interfaz: el panel del asistente aún no está.
 
 ## POST /api/incidentes -> HTTP 201
-id 151: Máquina de café. La máquina de café del lobby no calienta el agua
+id 153: Máquina de café. La máquina de café del lobby no calienta el agua
 
-## POST /api/incidentes/151/asistencia -> HTTP 201
+## POST /api/incidentes/153/asistencia -> HTTP 201
 {
   "ok": true,
   "data": {
-    "consulta_id": 1,
-    "incidente_id": 151,
+    "consulta_id": 3,
+    "incidente_id": 153,
     "estado": "Sin resultados",
     "pregunta": "Máquina de café. La máquina de café del lobby no calienta el agua",
-    "fecha_consulta": "2026-11-30T10:31:15",
+    "fecha_consulta": "2026-11-30T11:32:35",
     "respuesta": null,
     "fuentes": [],
     "calificacion": null,
@@ -24,7 +24,7 @@ id 151: Máquina de café. La máquina de café del lobby no calienta el agua
 +----------+----------------+---------------+-------------+-----------+-----------+
 | consulta | estado         | detalle_error | articulo_id | similitud | categoria |
 +----------+----------------+---------------+-------------+-----------+-----------+
-|        1 | Sin resultados | NULL          |        NULL |      NULL | NULL      |
+|        3 | Sin resultados | NULL          |        NULL |      NULL | NULL      |
 +----------+----------------+---------------+-------------+-----------+-----------+
 
 ## Respuesta directa del webhook rag-assist (meta)

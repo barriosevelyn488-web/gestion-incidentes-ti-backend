@@ -21,8 +21,8 @@
 - **Pasos:** Registrar incidente 'Sin acceso a internet en piso 2, el Wi-Fi conecta pero no navega' → Consultar asistente.
 - **Resultado esperado:** Estado Respondida; 3-5 fuentes de categoría Conectividad con similitud ≥ umbral; pasos citan solo esas fuentes.
 - **Evidencia requerida:** Captura UI + JSON + filas en consultas_ia/fuentes_respuesta
-- **Resultado obtenido:** Intento por API el 30/11: la consulta quedó en Error por límite de solicitudes de Gemini (429). Hay que repetirla.
-- **Evidencias:** `docs/pruebas/P01_intento_limite_gemini.txt` y `docs/pruebas/P01_*.png`
+- **Resultado obtenido:** API correcta: Respondida, 4 fuentes de Conectividad (11, 13, 12, 15) y cada paso cita el artículo 11. Falta la captura de la interfaz.
+- **Evidencias:** `docs/pruebas/P01_conectividad.txt` y `docs/pruebas/P01_*.png`
 - **Estado:** Pendiente
 
 ## P02 · Error de ejecución en una aplicación
@@ -31,8 +31,8 @@
 - **Pasos:** Consultar 'El ERP muestra error al ejecutar el módulo de facturación y se cierra'.
 - **Resultado esperado:** Artículos recuperados de Aplicaciones/Software coherentes; se muestran títulos y similitudes.
 - **Evidencia requerida:** Captura + respuesta de Qdrant en ejecución de n8n
-- **Resultado obtenido:** No ejecutada: depende de la redacción de Gemini, limitada el 30/11.
-- **Evidencias:** `docs/pruebas/P02_*.png`
+- **Resultado obtenido:** API correcta: Respondida, 3 fuentes de Aplicaciones (17, 21, 18) con similitud. Falta la captura.
+- **Evidencias:** `docs/pruebas/P02_error_aplicacion.txt` y `docs/pruebas/P02_*.png`
 - **Estado:** Pendiente
 
 ## P03 · Incidente sin información en la KB (no inventa)
@@ -71,7 +71,7 @@
 - **Pasos:** Identificar artículo que salió en P01 → PATCH estado Inactivo → repetir la consulta de P01.
 - **Resultado esperado:** El artículo ya no aparece como fuente; GET point en Qdrant → 404; en MySQL estado='Inactivo'.
 - **Evidencia requerida:** Capturas antes/después + Qdrant
-- **Resultado obtenido:** Correcto en Qdrant y MySQL: PATCH Inactivo con indexacion ok, punto 11 -> 404, estado Inactivo; luego se restauró. Falta repetir la consulta de P01.
+- **Resultado obtenido:** API correcta: PATCH Inactivo, punto 11 -> 404, y al repetir la consulta responde solo con los artículos 13, 12 y 15. Luego se restauró. Faltan las capturas.
 - **Evidencias:** `docs/pruebas/P06_desactivar_articulo.txt` y `docs/pruebas/P06_*.png`
 - **Estado:** Pendiente
 

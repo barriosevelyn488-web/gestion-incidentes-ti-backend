@@ -1,0 +1,57 @@
+P02
+Ejecutada el 30/11/2026 por API: Express (dev) con MySQL 8.0 temporal y la semilla del repositorio, n8n del repo base, Qdrant, embeddings gemini-embedding-2 y redacción con OpenAI gpt-4.1-mini. Umbral 0.67. Sin interfaz: el panel del asistente aún no está.
+
+## POST /api/incidentes -> HTTP 201
+id 152: Error en el ERP. El ERP muestra error al ejecutar el módulo de facturación y se cierra
+
+## POST /api/incidentes/152/asistencia -> HTTP 201
+{
+  "ok": true,
+  "data": {
+    "consulta_id": 2,
+    "incidente_id": 152,
+    "estado": "Respondida",
+    "pregunta": "Error en el ERP. El ERP muestra error al ejecutar el módulo de facturación y se cierra",
+    "fecha_consulta": "2026-11-30T11:32:30",
+    "respuesta": {
+      "id": 2,
+      "solucion_sugerida": "Para resolver el error en el ERP al ejecutar el módulo de facturación, siga los pasos indicados para limpiar la caché y verificar la versión del cliente ERP.",
+      "pasos": [
+        "Anotar el texto y el código del error que aparece al ejecutar el módulo de facturación [Artículo #17]",
+        "Cerrar el ERP y borrar la carpeta de caché del cliente en %LOCALAPPDATA% [Artículo #17]",
+        "Verificar que la versión del cliente ERP coincida con la del servidor [Artículo #17]",
+        "Ejecutar el instalador del ERP en modo reparar [Artículo #17]",
+        "Si el problema continúa, enviar el registro de errores al proveedor para soporte adicional [Artículo #17]"
+      ],
+      "fecha_respuesta": "2026-11-30T11:32:34"
+    },
+    "fuentes": [
+      {
+        "articulo_id": 17,
+        "titulo": "El ERP se cierra al ejecutar el módulo de facturación",
+        "similitud": 0.8509
+      },
+      {
+        "articulo_id": 21,
+        "titulo": "El portal interno muestra error 500",
+        "similitud": 0.687
+      },
+      {
+        "articulo_id": 18,
+        "titulo": "Una aplicación no inicia por falta de un componente",
+        "similitud": 0.6735
+      }
+    ],
+    "calificacion": null,
+    "mensaje": null
+  }
+}
+
+## MySQL (consultas_ia y fuentes_respuesta)
++----------+------------+---------------+-------------+-----------+--------------+
+| consulta | estado     | detalle_error | articulo_id | similitud | categoria    |
++----------+------------+---------------+-------------+-----------+--------------+
+|        2 | Respondida | NULL          |          17 |    0.8509 | Aplicaciones |
+|        2 | Respondida | NULL          |          21 |    0.6870 | Aplicaciones |
+|        2 | Respondida | NULL          |          18 |    0.6735 | Aplicaciones |
++----------+------------+---------------+-------------+-----------+--------------+

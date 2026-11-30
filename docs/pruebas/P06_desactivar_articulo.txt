@@ -1,13 +1,12 @@
 P06
-Ejecutada el 30/11/2026 por API: Express (dev) con MySQL 8.0 temporal y la semilla del repositorio, n8n del repo base, Qdrant y Gemini. Umbral 0.67. Sin interfaz: el panel del asistente aún no está.
-Falta repetir la consulta de la prueba 1 (límite de solicitudes de Gemini).
+Ejecutada el 30/11/2026 por API: Express (dev) con MySQL 8.0 temporal y la semilla del repositorio, n8n del repo base, Qdrant, embeddings gemini-embedding-2 y redacción con OpenAI gpt-4.1-mini. Umbral 0.67. Sin interfaz: el panel del asistente aún no está.
 
 ## Antes
 GET punto 11 en Qdrant -> HTTP 200
 +----+--------+------------+---------------------+
 | id | estado | verificado | indexado_en         |
 +----+--------+------------+---------------------+
-| 11 | Activo |          1 | 2026-11-30 10:31:15 |
+| 11 | Activo |          1 | 2026-11-30 11:32:25 |
 +----+--------+------------+---------------------+
 
 ## PATCH /api/articulos/11/estado -> HTTP 200
@@ -25,6 +24,60 @@ GET punto 11 en Qdrant -> HTTP 404
 +----+----------+------------+-------------+
 | 11 | Inactivo |          1 | NULL        |
 +----+----------+------------+-------------+
+
+## POST /api/incidentes/151/asistencia -> HTTP 201
+{
+  "ok": true,
+  "data": {
+    "consulta_id": 4,
+    "incidente_id": 151,
+    "estado": "Respondida",
+    "pregunta": "Sin acceso a internet en piso 2. El Wi-Fi conecta pero no navega",
+    "fecha_consulta": "2026-11-30T11:32:41",
+    "respuesta": {
+      "id": 3,
+      "solucion_sugerida": "Verificar y solucionar problemas de resolución DNS y conectividad Wi-Fi en el piso 2.",
+      "pasos": [
+        "Confirmar si el problema ocurre a varios usuarios en la misma zona del piso 2 para descartar un problema individual [Artículo #13]",
+        "Verificar que el punto de acceso Wi-Fi esté encendido y con sus luces normales [Artículo #13]",
+        "Reiniciar el punto de acceso para intentar resolver problemas temporales de conexión [Artículo #13]",
+        "Ejecutar nslookup con un nombre conocido para confirmar si hay fallo en la resolución DNS [Artículo #12]",
+        "Ejecutar ipconfig /flushdns para limpiar la caché DNS del equipo [Artículo #12]",
+        "En las propiedades del adaptador de red, dejar el DNS en automático o configurar el DNS interno de la empresa [Artículo #12]",
+        "Cerrar y abrir el navegador para aplicar los cambios de DNS [Artículo #12]"
+      ],
+      "fecha_respuesta": "2026-11-30T11:32:45"
+    },
+    "fuentes": [
+      {
+        "articulo_id": 13,
+        "titulo": "La red Wi-Fi de un área tiene señal débil o se desconecta",
+        "similitud": 0.7263
+      },
+      {
+        "articulo_id": 12,
+        "titulo": "Hay internet pero los nombres de sitios no resuelven",
+        "similitud": 0.7097
+      },
+      {
+        "articulo_id": 15,
+        "titulo": "Sin acceso a la red cableada",
+        "similitud": 0.6964
+      }
+    ],
+    "calificacion": null,
+    "mensaje": null
+  }
+}
+
+## MySQL (consultas_ia y fuentes_respuesta)
++----------+------------+---------------+-------------+-----------+--------------+
+| consulta | estado     | detalle_error | articulo_id | similitud | categoria    |
++----------+------------+---------------+-------------+-----------+--------------+
+|        4 | Respondida | NULL          |          13 |    0.7263 | Conectividad |
+|        4 | Respondida | NULL          |          12 |    0.7097 | Conectividad |
+|        4 | Respondida | NULL          |          15 |    0.6964 | Conectividad |
++----------+------------+---------------+-------------+-----------+--------------+
 
 ## Restaurado: PATCH Activo -> HTTP 200
 meta {'indexacion': 'ok'}; GET punto 11 -> HTTP 200
