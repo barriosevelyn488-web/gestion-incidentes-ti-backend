@@ -41,6 +41,7 @@
 | 29/11/2026 | Majo | Claude Code | CRUD de artículos RF02 (`T16`) | La IA escribió las capas de `articulos`, `tests/articulos.test.js` y las notas de contrato y Swagger a petición de Majo | La IA probó el CRUD contra el esquema real y comprobó que las pruebas fallan al romper el validador. Revisión de Majo pendiente | PR #16 |
 | 29/11/2026 | Majo | Claude Code | Sincronización de artículos con n8n (`T19`) | La IA escribió `indexacion.service.js`, `PATCH /articulos/:id/estado`, `tests/indexacion.test.js` y las notas de contrato a petición de Majo | La IA probó con MySQL real y un n8n simulado; falta probar contra el Flujo 1 y Qdrant. Revisión de Majo pendiente | PR #17 |
 | 29/11/2026 | Majo | Claude Code | Qdrant y n8n (`T12`) | La IA levantó los contenedores, creó la colección e índice, ejecutó la prueba de embedding y escribió la guía y las evidencias | Majo creó la cuenta de n8n y las credenciales. Verificado: colección 768 Cosine y vector de 768 | `feature/n8n-flujo1-indexacion` |
+| 29/11/2026 | Majo | Claude Code | Flujo 1 de indexación (`T17`) | La IA generó, importó y activó `01_indexacion_kb.json` y anotó el contrato, a petición de Majo | La IA probó con Gemini y Qdrant reales: reindexar dos veces deja 22 puntos, desactivar elimina el punto y las ramas de error responden. Revisión de Majo pendiente | _(PR)_ |
 
 ## 5. Lo que NO se delega de forma ciega
 
