@@ -5,21 +5,20 @@
 | Componente | Tecnología | Puerto | Responsable | Responsabilidad |
 |---|---|---|---|---|
 | Frontend | HTML5, CSS3, JavaScript ESM, Chart.js (CDN), nginx:alpine | 8080 | Allison | Formularios, listados, panel del asistente, dashboard |
-| Backend | Node.js 22 + Express 5 (ESM), `mysql2/promise`, `cors` | 3000 | Evelyn (+ Majo en `articulos` y analítica 3/5/6) | API REST, validaciones, reglas de negocio, pasarela única hacia n8n, analítica SQL |
+| Backend | Node.js 22 + Express 5 (ESM), `mysql2/promise`, express-validator, swagger-ui-express | 3000 | Evelyn (+ Majo en `articulos` y analítica 3/5/6) | API REST, validaciones, reglas de negocio, pasarela única hacia n8n, analítica SQL |
 | Base relacional | MySQL 8.0 | 3307 (host) → 3306 | Evelyn (esquema) / Majo (semillas) | Incidentes, KB, consultas IA, calificaciones, analítica |
 | Automatización | n8n | 5678 | Majo | Flujo 1 indexación, Flujo 2 RAG |
 | Base vectorial | Qdrant | 6333 | Majo | Vectores de artículos activos (768, Coseno) |
 | IA | Google Gemini API | — | Majo | `gemini-embedding-2` (768) + modelo de chat |
 | Infraestructura | Docker Compose | — | Evelyn | Levantar los 5 servicios con un comando |
 
-> Dependencias permitidas en backend: `express`, `mysql2`, `cors`. Para desarrollo: `node --watch` (nativo). Variables con `node --env-file=.env` (nativo, Node ≥ 20.6). Pruebas opcionales con `node:test` (nativo).
-> Frontend: sin frameworks. Única librería externa: **Chart.js** por CDN.
+> Backend: `express`, `mysql2`, `dotenv`, `cors`, `helmet`, `express-validator`, `swagger-ui-express` (+ `nodemon` en desarrollo). Frontend: sin frameworks; única librería externa **Chart.js** (CDN).
 
 ## 2. Decisiones de arquitectura (ADR)
 
 | # | Decisión | Por qué |
 |---|---|---|
-| ADR-01 | **Monorepo** con carpetas por componente | Un solo historial de commits/PRs evaluable, contratos versionados junto al código, `AI_USAGE.md` y `docker-compose.yml` en la raíz como pide el documento. La propiedad por carpeta se controla con `CODEOWNERS` y revisión obligatoria. |
+| ADR-01 | **Dos repositorios**: `gestion-incidentes-ti-frontend` (Allison) y `gestion-incidentes-ti-backend` (Evelyn + Majo: Express, MySQL, n8n, compose) | Propiedad clara por equipo y experiencia previa. n8n vive en el backend porque solo Express lo consume, comparte secretos y `docker-compose`. Ambos repos tienen `AI_USAGE.md` en la raíz. Los contratos viven en `backend/docs` y son la única fuente de verdad. El compose del backend construye el frontend desde la carpeta hermana `../gestion-incidentes-ti-frontend`. |
 | ADR-02 | **Contract-First** | Los contratos (`CONTRATOS_API.md`, `CONTRATOS_N8N.md`) se congelan el Día 1. Allison trabaja con mocks idénticos al contrato mientras el backend se construye. |
 | ADR-03 | **MySQL 8 + SQL puro** (`mysql2/promise`, placeholders `?`) | Consultas analíticas visibles y verificables en Workbench (requisito RF07: cifras verificables). Previene inyección SQL. |
 | ADR-04 | **Express es la pasarela única** | Regla de negocio: el frontend no conoce n8n/Qdrant/Gemini. Express valida antes de llamar a n8n y persiste todo el historial. |
@@ -27,6 +26,7 @@
 | ADR-06 | **`gemini-embedding-2` con `outputDimensionality: 768`** y distancia **Cosine** | Tamaño recomendado por la documentación de Gemini; 4× menos datos que 3072 en n8n y Qdrant. La colección se crea con `size: 768`. Cambiar modelo o dimensión obliga a recrear la colección y reindexar. |
 | ADR-07 | **Doble filtro de fuentes** | n8n filtra `activo = true` en Qdrant **y** Express verifica en MySQL que cada fuente exista, esté `Activo` y `verificado = 1`. Si no queda ninguna → `Sin resultados`. |
 | ADR-08 | **Compuerta anti-alucinación** | Si ningún resultado supera el umbral, n8n responde `Sin resultados` **sin llamar al LLM**. Si el LLM responde `SIN_INFORMACION` o cita ids no recuperados, se descartan. |
+| ADR-10 | **Dos entornos**: local (Docker Compose) y producción (Vercel + Aiven MySQL Developer + n8n del repo base del profe con ngrok) | El profe abre la app con un link; detalle en [DESPLIEGUE.md](DESPLIEGUE.md). |
 | ADR-09 | **La consulta siempre queda registrada** | Express crea `consultas_ia` en `Pendiente` antes de llamar a n8n y la cierra en `Respondida`, `Sin resultados` o `Error`. Nunca queda en `Pendiente` (timeout → `Error`). |
 
 ## 3. Secuencia RF04/RF05/RF08 (asistencia inteligente)
@@ -84,38 +84,38 @@ sequenceDiagram
     BE-->>FE: 200/201 + meta.indexacion
 ```
 
-## 5. Backend · estructura por capas
+## 5. Backend · capas y módulos
 
-```
-backend/
-├── package.json            "type": "module", scripts: start, dev
-├── Dockerfile
-└── src/
-    ├── server.js           arranca app (listen)
-    ├── app.js              express(), cors, json, rutas, 404, errores
-    ├── config/env.js       lee y valida process.env (falla si falta algo)
-    ├── db/pool.js          mysql2/promise createPool + helper de transacción
-    ├── routes/index.js     monta /api/<modulo>
-    ├── modules/
-    │   ├── catalogos/      categorias, usuarios                       (Evelyn)
-    │   ├── incidentes/     RF01                                       (Evelyn)
-    │   ├── articulos/      RF02 + sincronización indexación          (Majo)
-    │   ├── asistencia/     RF04/RF05 orquestador                      (Evelyn)
-    │   ├── historial/      RF08 consultas + calificaciones            (Evelyn)
-    │   └── analitica/      RF06 (1,2,4,7 Evelyn · 3,5,6 Majo)
-    │       cada módulo: <m>.routes.js · <m>.controller.js · <m>.service.js · <m>.repository.js · <m>.validator.js
-    ├── services/n8n.client.js   fetch + AbortController + x-webhook-secret
-    ├── middlewares/        error-handler.js · not-found.js · request-logger.js
-    └── utils/              http-error.js · response.js · filters.js (filtros analítica)
-```
+Árbol completo archivo por archivo con su dueña: [ESTRUCTURA.md](ESTRUCTURA.md).
 
-| Capa | Hace | No hace |
-|---|---|---|
-| routes | Asocia método + ruta → controller | Lógica |
-| controller | Lee `req`, llama al validator y al service, responde con `response.js` | SQL |
-| validator | Valida y normaliza entrada; lanza `HttpError(400/422)` | Acceso a BD |
-| service | Reglas de negocio, transacciones, llamadas a n8n | Conocer `req/res` |
-| repository | SQL parametrizado con `?` | Reglas de negocio |
+| Capa | Carpeta | Hace | No hace | En palabras sencillas |
+|---|---|---|---|---|
+| routes | `src/routes/` | Asocia método + ruta → validador → controller | Lógica | El **mesero**: recibe el pedido |
+| validators + validate | `src/validators/`, `middlewares/validate.js` | Revisa que los datos tengan sentido (express-validator) → 400 | Acceso a BD | El **portero** |
+| controllers | `src/controllers/` | Lee `req`, llama al service, responde con `utils/response.js` | SQL | Pasa el pedido a la cocina |
+| services | `src/services/` | Reglas de negocio, transacciones, llamadas a n8n (vía `clients/`) | Conocer `req/res` | El **chef** |
+| models | `src/models/` | Solo SQL parametrizado con `?` (patrón Repository) | Reglas de negocio | La **bodega** |
+| clients | `src/clients/` | Hablar con servicios externos (n8n) | Reglas de negocio | El **teléfono** a n8n |
+| middlewares | `src/middlewares/` | 404 y manejo único de errores | — | — |
+| config / utils | `src/config/`, `src/utils/` | .env, pool MySQL, Swagger · AppError, respuesta, filtros, paginación | — | — |
+
+**Flujo de una petición:** `helmet → cors → express.json → route → validator → validate → controller → service (transacción si aplica) → model → MySQL`. Si algo falla en cualquier paso, el error llega a `errorHandler`, que responde con el código HTTP correcto.
+
+**Cada módulo tiene la misma fila de archivos:** `<m>.routes.js → <m>.validator.js → <m>.controller.js → <m>.service.js → <m>.model.js`. Si entiendes uno, entiendes todos.
+
+| Módulo | Dueña | routes | validator | controller | service | model |
+|---|---|---|---|---|---|---|
+| Catálogos | Evelyn | catalogos | — | catalogos | catalogos | usuario, categoria |
+| Incidentes RF01 | Evelyn | incidentes | incidentes | incidentes | incidentes | incidente |
+| Artículos RF02/RF03 | **Majo** | articulos | articulos | articulos | articulos + indexacion | articulo |
+| Asistencia RF04/RF05 | Evelyn | asistencia | asistencia | asistencia | asistencia (+ clients/n8n) | consulta, respuesta, articulo |
+| Historial RF08 | Evelyn | historial | historial | historial | historial | consulta, respuesta, calificacion |
+| Analítica 1·2·4·7 | Evelyn | analitica | analitica | analitica | analitica | analitica |
+| Analítica 3·5·6 | **Majo** | tendencias | analitica | tendencias | tendencias | tendencias |
+
+**Patrones:** Singleton (un solo pool en `config/db.js`), Repository (`models/`), Middleware (cadena de Express), Cliente/Adapter (`clients/n8n.client.js`). **SOLID:** S = cada archivo una tarea; D = los services dependen de los models, no del driver.
+
+**Dependencias del backend:** `express`, `mysql2`, `dotenv`, `cors`, `helmet`, `express-validator`, `swagger-ui-express` · desarrollo: `nodemon` (o `node --watch`).
 
 **Sobre de respuesta único** (`utils/response.js`):
 
@@ -124,26 +124,9 @@ backend/
 { "ok": false, "error": { "code": "VALIDATION_ERROR", "message": "La descripción es obligatoria", "details": [ { "field": "descripcion", "message": "No puede estar vacía" } ] } }
 ```
 
-## 6. Frontend · estructura
+## 6. Frontend
 
-```
-frontend/
-├── index.html                 Dashboard RF07
-├── pages/
-│   ├── incidentes.html        RF01 listado, filtros, registro, estado
-│   ├── incidente.html         detalle + asistente RAG + historial + calificación
-│   └── conocimiento.html      RF02
-├── css/  variables.css · base.css · layout.css · components.css · dashboard.css
-├── js/
-│   ├── config.js              API_BASE_URL, USE_MOCKS
-│   ├── api/                   http.js · incidentes.js · articulos.js · asistencia.js · analitica.js · catalogos.js
-│   ├── components/            toast.js · loader.js · badge.js · table.js · rating.js · charts.js
-│   ├── pages/                 dashboard.js · incidentes.js · incidente.js · conocimiento.js
-│   └── utils/                 format.js (fechas, %) · validators.js · dom.js
-├── mocks/                     JSON idénticos al contrato
-├── nginx.conf
-└── Dockerfile
-```
+Vive en el repo [gestion-incidentes-ti-frontend](https://github.com/barriosevelyn488-web/gestion-incidentes-ti-frontend). Árbol y capas en su `docs/ESTRUCTURA.md` y `docs/ARQUITECTURA_FRONTEND.md`. Regla: todas las páginas piden datos por `js/api.js` (único fetch) y avisan con `js/ui.js`.
 
 ## 7. Estados
 
@@ -174,6 +157,8 @@ frontend/
 | `qdrant` | `qdrant/qdrant` | `6333:6333` | `qdrant_storage:/qdrant/storage` | — |
 | `n8n` | `n8nio/n8n` | `5678:5678` | `n8n_data:/home/node/.n8n`, `./n8n/workflows:/files/workflows` | qdrant |
 | `backend` | build `./backend` | `3000:3000` | — | mysql (healthy), n8n |
-| `frontend` | build `./frontend` (nginx) | `8080:80` | — | backend |
+| `frontend` | build `../gestion-incidentes-ti-frontend` (nginx) | `8080:80` | — | backend |
+
+> Requisito: clonar los dos repos como carpetas hermanas. Para trabajar solo en el backend: `docker compose up -d mysql qdrant n8n backend`.
 
 > Los scripts de `database/` se ejecutan en orden alfabético **solo la primera vez** que se crea el volumen. Para recargar: `docker compose down -v` (borra datos).

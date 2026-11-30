@@ -1,0 +1,12 @@
+Resultado de database/analitica/ind5_tiempo_resolucion.sql, sin filtros.
+Medido el 29/11/2026 en un MySQL 8.0 temporal con 01_schema.sql y las semillas 02 a 04.
+
++-------------------------+-----------+----------------+-----------+-----------+
+| categoria               | resueltos | promedio_horas | min_horas | max_horas |
++-------------------------+-----------+----------------+-----------+-----------+
+| Servicios informáticos  |        12 |          47.23 |      4.87 |    108.20 |
+| Conectividad            |        37 |          36.36 |      1.28 |    115.60 |
+| Software                |        18 |          31.56 |      3.55 |    110.67 |
+| Aplicaciones            |        24 |          27.53 |      3.45 |    112.27 |
+| Hardware                |        14 |          18.96 |      1.08 |     41.82 |
++-------------------------+-----------+----------------+-----------+-----------+

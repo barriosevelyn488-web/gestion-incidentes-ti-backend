@@ -1,0 +1,730 @@
+{
+  "id": "kbIndexFlujo0001",
+  "name": "Flujo 1 - Indexación KB",
+  "nodes": [
+    {
+      "id": "f1-01",
+      "name": "Webhook KB Index",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kb-index",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "LikYGLIoiTWeO9V8",
+          "name": "Webhook Secret"
+        }
+      },
+      "webhookId": "kb-index"
+    },
+    {
+      "id": "f1-02",
+      "name": "Normalizar lote",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const lista = $input.first().json.body?.articulos;\nconst valido = Array.isArray(lista) && lista.length > 0\n  && lista.every((a) => Number.isInteger(a?.id) && a.id > 0);\n\nif (!valido) {\n  return [{ json: { valido: false, etapa: 'validacion',\n    detalle: 'Se esperaba articulos[] con id entero positivo' } }];\n}\n\n// Solo se indexa lo que está Activo y verificado; el resto se elimina de Qdrant.\nreturn lista.map((a) => ({\n  json: {\n    ...a,\n    valido: true,\n    indexable: a.estado === 'Activo' && a.verificado === true,\n    texto: `title: ${a.titulo} | text: Problema: ${a.problema} Síntomas: ${a.sintomas} `\n      + `Causa: ${a.causa} Solución: ${a.solucion}`,\n  },\n  pairedItem: { item: 0 },\n}));"
+      }
+    },
+    {
+      "id": "f1-03",
+      "name": "¿Lote válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f1-04",
+      "name": "Lote inválido",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        620
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, estado: 'Error', etapa: $json.etapa, detalle: $json.detalle }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "f1-05",
+      "name": "¿Indexable?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.indexable }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f1-06",
+      "name": "Gemini Embedding",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-2', content: { parts: [{ text: $json.texto }] }, outputDimensionality: 768 }) }}",
+        "options": {
+          "timeout": 10000,
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 500
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "F9Cr5rvtAfnx29nO",
+          "name": "Gemini API Key"
+        }
+      }
+    },
+    {
+      "id": "f1-07",
+      "name": "¿Vector 768?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.embedding && $json.embedding.values ? $json.embedding.values.length : 0 }}",
+              "rightValue": 768,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f1-08",
+      "name": "Qdrant Upsert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        80
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.QDRANT_URL }}/collections/{{ $env.QDRANT_COLLECTION }}/points?wait=true",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => { const a = $('Normalizar lote').item.json; return JSON.stringify({ points: [{ id: a.id, vector: $json.embedding.values, payload: { articulo_id: a.id, titulo: a.titulo, categoria: a.categoria, problema: a.problema, sintomas: a.sintomas, causa: a.causa, solucion: a.solucion, activo: true, indexado_en: new Date().toISOString() } }] }); })() }}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "f1-09",
+      "name": "Qdrant Delete",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        460
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.QDRANT_URL }}/collections/{{ $env.QDRANT_COLLECTION }}/points/delete?wait=true",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ points: [$json.id] }) }}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "f1-10",
+      "name": "Indexado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        40
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "number",
+              "value": "={{ $('Normalizar lote').item.json.id }}"
+            },
+            {
+              "id": "resultado",
+              "name": "resultado",
+              "type": "string",
+              "value": "indexado"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f1-11",
+      "name": "Eliminado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        440
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "number",
+              "value": "={{ $('Normalizar lote').item.json.id }}"
+            },
+            {
+              "id": "resultado",
+              "name": "resultado",
+              "type": "string",
+              "value": "eliminado"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f1-12",
+      "name": "Error embedding",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        160
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "number",
+              "value": "={{ $('Normalizar lote').item.json.id }}"
+            },
+            {
+              "id": "resultado",
+              "name": "resultado",
+              "type": "string",
+              "value": "error"
+            },
+            {
+              "id": "etapa",
+              "name": "etapa",
+              "type": "string",
+              "value": "embedding"
+            },
+            {
+              "id": "detalle",
+              "name": "detalle",
+              "type": "string",
+              "value": "={{ String($json.error?.message || $json.error || 'error sin detalle') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f1-13",
+      "name": "Error dimensión",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        240
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "number",
+              "value": "={{ $('Normalizar lote').item.json.id }}"
+            },
+            {
+              "id": "resultado",
+              "name": "resultado",
+              "type": "string",
+              "value": "error"
+            },
+            {
+              "id": "etapa",
+              "name": "etapa",
+              "type": "string",
+              "value": "dimension"
+            },
+            {
+              "id": "detalle",
+              "name": "detalle",
+              "type": "string",
+              "value": "El vector no tiene 768 dimensiones"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f1-14",
+      "name": "Error upsert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        320
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "number",
+              "value": "={{ $('Normalizar lote').item.json.id }}"
+            },
+            {
+              "id": "resultado",
+              "name": "resultado",
+              "type": "string",
+              "value": "error"
+            },
+            {
+              "id": "etapa",
+              "name": "etapa",
+              "type": "string",
+              "value": "upsert"
+            },
+            {
+              "id": "detalle",
+              "name": "detalle",
+              "type": "string",
+              "value": "={{ String($json.error?.message || $json.error || 'error sin detalle') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f1-15",
+      "name": "Error eliminación",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        540
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "number",
+              "value": "={{ $('Normalizar lote').item.json.id }}"
+            },
+            {
+              "id": "resultado",
+              "name": "resultado",
+              "type": "string",
+              "value": "error"
+            },
+            {
+              "id": "etapa",
+              "name": "etapa",
+              "type": "string",
+              "value": "eliminacion"
+            },
+            {
+              "id": "detalle",
+              "name": "detalle",
+              "type": "string",
+              "value": "={{ String($json.error?.message || $json.error || 'error sin detalle') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f1-16",
+      "name": "Juntar resultados",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1780,
+        300
+      ],
+      "parameters": {
+        "numberInputs": 6
+      }
+    },
+    {
+      "id": "f1-17",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const filas = $input.all().map((i) => i.json);\nconst contar = (valor) => filas.filter((f) => f.resultado === valor).length;\nconst indexados = contar('indexado');\nconst eliminados = contar('eliminado');\nconst fallidos = filas.filter((f) => f.resultado === 'error');\nconst errores = fallidos.map((f) => `artículo ${f.id} (${f.etapa}): ${f.detalle}`);\n\n// Si no se pudo hacer nada es un error del flujo; si fue parcial, se listan los fallos.\nif (fallidos.length > 0 && indexados + eliminados === 0) {\n  return [{ json: { ok: false, estado: 'Error', etapa: fallidos[0].etapa,\n    detalle: fallidos[0].detalle, errores } }];\n}\nreturn [{ json: { ok: true, indexados, eliminados, errores } }];"
+      }
+    },
+    {
+      "id": "f1-18",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2220,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook KB Index": {
+      "main": [
+        [
+          {
+            "node": "Normalizar lote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar lote": {
+      "main": [
+        [
+          {
+            "node": "¿Lote válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Lote válido?": {
+      "main": [
+        [
+          {
+            "node": "¿Indexable?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lote inválido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Indexable?": {
+      "main": [
+        [
+          {
+            "node": "Gemini Embedding",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Qdrant Delete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Embedding": {
+      "main": [
+        [
+          {
+            "node": "¿Vector 768?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Vector 768?": {
+      "main": [
+        [
+          {
+            "node": "Qdrant Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error dimensión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Upsert": {
+      "main": [
+        [
+          {
+            "node": "Indexado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Delete": {
+      "main": [
+        [
+          {
+            "node": "Eliminado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error eliminación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Indexado": {
+      "main": [
+        [
+          {
+            "node": "Juntar resultados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eliminado": {
+      "main": [
+        [
+          {
+            "node": "Juntar resultados",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Error embedding": {
+      "main": [
+        [
+          {
+            "node": "Juntar resultados",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Error dimensión": {
+      "main": [
+        [
+          {
+            "node": "Juntar resultados",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Error upsert": {
+      "main": [
+        [
+          {
+            "node": "Juntar resultados",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Error eliminación": {
+      "main": [
+        [
+          {
+            "node": "Juntar resultados",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "Juntar resultados": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumen": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

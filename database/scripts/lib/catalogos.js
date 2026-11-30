@@ -1,0 +1,121 @@
+// Datos de partida de la semilla: categorías (con cantidad y títulos), prioridades y frases.
+export const CATEGORIAS = [
+  {
+    id: 3,
+    cantidad: 45, // categoría dominante, para que el análisis tenga un hallazgo
+    titulos: [
+      'Wi-Fi conectado pero sin navegación',
+      'Sin acceso a internet',
+      'Internet muy lento',
+      'La VPN no conecta',
+      'La red Wi-Fi se desconecta constantemente',
+      'Sin acceso a la red cableada',
+      'Los sitios web no resuelven por nombre',
+      'Señal inalámbrica débil',
+      'No aparece la red corporativa',
+      'Videollamadas entrecortadas',
+      'Conflicto de dirección IP',
+      'No se puede acceder al servidor interno',
+    ],
+  },
+  {
+    id: 4,
+    cantidad: 35,
+    titulos: [
+      'El ERP se cierra en el módulo de facturación',
+      'El CRM no permite iniciar sesión',
+      'El portal interno muestra error 500',
+      'La nómina no genera el reporte en PDF',
+      'La aplicación no inicia por un componente faltante',
+      'El ERP está muy lento',
+      'Error al guardar un pedido en el CRM',
+      'El sistema de inventario no actualiza existencias',
+      'La factura electrónica no se envía',
+      'Error de permisos dentro del ERP',
+      'El reporte de ventas muestra datos incompletos',
+      'La aplicación se congela al exportar a Excel',
+    ],
+  },
+  {
+    id: 1,
+    cantidad: 28,
+    titulos: [
+      'Windows no termina de actualizarse',
+      'Excel se cierra al abrir un archivo',
+      'Office muestra producto sin licencia',
+      'El equipo tarda demasiado en iniciar',
+      'El antivirus muestra alerta',
+      'No se puede instalar un programa',
+      'El navegador se cierra solo',
+      'Un archivo PDF no abre',
+      'Pantalla azul al trabajar',
+      'Outlook no inicia',
+      'El idioma del teclado cambia solo',
+      'Se solicita instalar una licencia',
+    ],
+  },
+  {
+    id: 2,
+    cantidad: 25,
+    titulos: [
+      'La impresora no imprime',
+      'El equipo no enciende',
+      'El monitor no muestra imagen',
+      'El teclado no responde',
+      'El mouse deja de funcionar',
+      'El equipo se apaga por calentamiento',
+      'La batería de la laptop dura poco',
+      'El proyector de la sala no detecta el equipo',
+      'La impresora atasca el papel',
+      'La cámara no es reconocida',
+      'Los audífonos no tienen sonido',
+      'Disco duro casi lleno',
+    ],
+  },
+  {
+    id: 5,
+    cantidad: 17,
+    titulos: [
+      'Cuenta de usuario bloqueada',
+      'El correo no envía mensajes',
+      'Sin acceso a la carpeta compartida',
+      'Restablecer contraseña',
+      'Buzón de correo lleno',
+      'Alta de usuario nuevo',
+      'Recuperar un archivo borrado',
+      'Falta permiso a un sistema',
+      'El respaldo programado falló',
+      'No llega el código de verificación',
+      'Calendario compartido sin sincronizar',
+      'La firma de correo no aparece',
+    ],
+  },
+];
+
+export const PRIORIDADES = [
+  { nombre: 'Baja', peso: 20, horas: [24, 120] },
+  { nombre: 'Media', peso: 40, horas: [8, 72] },
+  { nombre: 'Alta', peso: 28, horas: [4, 24] },
+  { nombre: 'Crítica', peso: 12, horas: [1, 8] },
+];
+
+export const LUGARES = [
+  'en el piso 1',
+  'en el piso 2',
+  'en el piso 3',
+  'en Contabilidad',
+  'en Recursos Humanos',
+  'en Ventas',
+  'en Operaciones',
+  'en la sala de reuniones',
+  'en recepción',
+];
+
+export const CONTEXTOS = [
+  'Ocurre desde que inició la jornada.',
+  'Comenzó después de reiniciar el equipo.',
+  'Pasa de forma intermitente desde ayer.',
+  'El usuario no puede continuar su trabajo.',
+  'Ya se reinició el equipo y el problema sigue.',
+  'Afecta también a un compañero del área.',
+];

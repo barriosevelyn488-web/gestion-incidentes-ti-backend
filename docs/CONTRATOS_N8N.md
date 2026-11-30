@@ -2,7 +2,8 @@
 
 > Solo **Express** llama a n8n. Solo **n8n** llama a Gemini y Qdrant.
 > Autenticación de webhooks: header `x-webhook-secret: ${N8N_WEBHOOK_SECRET}` (credencial *Header Auth* en el nodo Webhook).
-> Ambos webhooks usan **Respond to Webhook** y siempre responden HTTP 200 con `ok: true|false` (salvo 401 por secreto inválido).
+> En producción n8n corre con el **repo base del profe** y se publica con **ngrok**: Express agrega además `ngrok-skip-browser-warning: true`. Ver [DESPLIEGUE.md](DESPLIEGUE.md).
+> Ambos webhooks usan **Respond to Webhook** y siempre responden HTTP 200 con `ok: true|false` (salvo 403 por secreto inválido).
 
 ## 1. Parámetros fijos del modelo vectorial
 
@@ -38,6 +39,24 @@ Content-Type: application/json
 ---
 
 ## 2. Flujo 1 · `POST /webhook/kb-index` (RF03)
+
+```mermaid
+flowchart LR
+    A["Webhook kb-index<br/>Header Auth"] --> B["Code: normalizar lote"]
+    B --> C{"¿Activo y<br/>verificado?"}
+    C -- Sí --> D["HTTP Gemini<br/>embedContent 768"]
+    D --> E{"¿vector = 768?"}
+    E -- Sí --> F["HTTP Qdrant PUT points<br/>id = articulo_id (upsert)"]
+    C -- No --> G["HTTP Qdrant<br/>points/delete"]
+    F --> H["Resumen"]
+    G --> H
+    H --> I["Respond {ok, indexados, eliminados}"]
+    D -. error .-> X["Set: ok false, estado Error"]
+    E -. no .-> X
+    F -. error .-> X
+    G -. error .-> X
+    X --> I
+```
 
 ### Request (Express → n8n)
 
@@ -110,11 +129,33 @@ Content-Type: application/json
 { "ok": false, "estado": "Error", "etapa": "embedding", "detalle": "401 API key not valid" }
 ```
 
+`errores` es una lista de textos (`artículo 7 (embedding): …`). Si falla solo parte del lote se responde `ok:true` con los fallos en `errores`; si no se pudo indexar ni eliminar nada, `ok:false` con `etapa` (`validacion`, `embedding`, `dimension`, `upsert`, `eliminacion`). Sin el secreto correcto el webhook responde 403.
+
 **Verificación (rúbrica R2):** reindexar 2 veces seguidas → `GET /collections/kb_articulos` → `points_count` = artículos `Activo` + `verificado` en MySQL (no se duplica).
 
 ---
 
 ## 3. Flujo 2 · `POST /webhook/rag-assist` (RF04 + RF05)
+
+```mermaid
+flowchart LR
+    A["Webhook rag-assist"] --> B["Preparar consulta"]
+    B --> C{"¿texto válido?"}
+    C -- Sí --> D["HTTP Gemini<br/>embedding consulta"]
+    D --> E["HTTP Qdrant search<br/>top_k · umbral · activo=true"]
+    E --> F{"¿hay resultados?"}
+    F -- No --> G["Sin resultados<br/>(LLM NO se llama)"]
+    F -- Sí --> H["Code: contexto<br/>con las fuentes"]
+    H --> I["Gemini genera JSON<br/>temperatura 0.1"]
+    I --> J["Code: validar ids<br/>y SIN_INFORMACION"]
+    J --> K["Respond Respondida"]
+    G --> K2["Respond"]
+    C -- No --> X["Error INVALID_INPUT"]
+    D -. error .-> X
+    E -. error .-> X
+    I -. error .-> X
+    X --> K3["Respond ok false, estado Error"]
+```
 
 ### Request (Express → n8n)
 
@@ -194,6 +235,8 @@ Eres un asistente de soporte técnico. Reglas:
 { "ok": false, "estado": "Error", "codigo_error": "EMBEDDING_ERROR", "mensaje": "401 API key not valid" }
 ```
 `codigo_error` ∈ `INVALID_INPUT`, `EMBEDDING_ERROR`, `VECTOR_DB_ERROR`, `LLM_ERROR`, `INVALID_LLM_OUTPUT`.
+
+Notas de la implementación: la generación usa un nodo HTTP (`generateContent`) con el modelo de `GEMINI_CHAT_MODEL`. `Sin resultados` puede llegar con `llm_invocado:true` si hubo artículos sobre el umbral pero el modelo respondió `SIN_INFORMACION`. Una cita a un artículo no recuperado produce `INVALID_LLM_OUTPUT`. `mensaje` se recorta a 300 caracteres.
 
 ### Qué hace Express con la respuesta
 

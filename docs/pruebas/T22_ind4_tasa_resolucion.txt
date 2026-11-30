@@ -1,0 +1,8 @@
+-- Archivo: database/analitica/ind4_tasa_resolucion.sql
+-- Ejecutado sobre Aiven MySQL 8 (gestion_incidentes_ti)
+
++-------+-----------+------------+---------------------+
+| total | resueltos | pendientes | tasa_resolucion_pct |
++-------+-----------+------------+---------------------+
+| 150   | 105       | 45         | 70                  |
++-------+-----------+------------+---------------------+

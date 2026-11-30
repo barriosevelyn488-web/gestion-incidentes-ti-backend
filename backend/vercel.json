@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "src/app.js": {
+      "maxDuration": 60,
+      "includeFiles": "src/docs/**"
+    }
+  }
+}
