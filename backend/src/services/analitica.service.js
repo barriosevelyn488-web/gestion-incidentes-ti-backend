@@ -41,16 +41,15 @@ export class AnaliticaService extends BaseService {
     const principal = categorias[0] || null;
 
     return {
-      total_incidentes: tasa.total,
+      total: tasa.total,
       resueltos: tasa.resueltos,
-      pendientes: tasa.pendientes,
       tasa_resolucion_pct: tasa.tasa_resolucion_pct,
-      tiempo_promedio_resolucion_horas: promedioHoras,
-      categoria_mas_recurrente: principal
+      promedio_horas: promedioHoras,
+      categoria_top: principal
         ? {
-            id: principal.categoria_id,
             nombre: principal.categoria,
-            frecuencia: principal.frecuencia,
+            total: principal.frecuencia,
+            porcentaje: principal.porcentaje,
           }
         : null,
     };

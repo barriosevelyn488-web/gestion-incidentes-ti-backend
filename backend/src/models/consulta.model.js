@@ -90,7 +90,11 @@ export class ConsultaModel extends BaseModel {
 
   async marcarActivosComoIndexados() {
     await this.query(
-      "UPDATE articulos_conocimiento SET indexado_en = NOW() WHERE estado = 'Activo' AND verificado = 1"
+      `UPDATE articulos_conocimiento
+       SET indexado_en = CASE
+         WHEN estado = 'Activo' AND verificado = 1 THEN NOW()
+         ELSE NULL
+       END`
     );
   }
 
