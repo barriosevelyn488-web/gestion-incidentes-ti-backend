@@ -91,6 +91,17 @@ export const USE_MOCKS = false;
 5. En el servicio `ngrok` del compose usar el dominio fijo: `command: ["http", "n8n:5678", "--url=<dominio>.ngrok-free.app", "--log=stdout"]`.
 6. `docker compose --profile tunnel up -d` → abrir `https://<dominio>.ngrok-free.app`.
 7. Importar `n8n/workflows/*.json` de este repo, crear credenciales y **activar** los workflows.
+
+**Notas de la instalación real (T53, 30/11/2026):**
+
+- Crear la cuenta de propietario **antes** de levantar ngrok (`docker compose up -d qdrant postgres n8n` y entrar por `http://localhost:5678`): en un n8n recién creado, el primero que entra se queda como propietario.
+- Qdrant se publica solo en `127.0.0.1:6333`; ngrok expone únicamente n8n.
+- Variables de n8n añadidas: `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`, `QDRANT_URL`, `QDRANT_COLLECTION`, `GEMINI_CHAT_MODEL` y `N8N_PROXY_HOPS=1`.
+- Si el puerto 5433 está ocupado, cambiar `POSTGRES_PORT`. La API de Node de ejemplo no se levanta (usa el 3000, igual que el backend).
+- Crear la colección `kb_articulos` (ver [CONTRATOS_N8N.md](CONTRATOS_N8N.md), sección 1) y después reindexar.
+- Para la demo: `docker compose up -d qdrant postgres n8n ngrok`.
+
+Evidencia: [pruebas/T53_n8n_ngrok.txt](pruebas/T53_n8n_ngrok.txt).
 8. Crear la colección `kb_articulos` (768, Cosine) desde un nodo HTTP o con `curl http://localhost:6333/...`.
 
 ### 4.3 Backend en Vercel (Evelyn · T54)

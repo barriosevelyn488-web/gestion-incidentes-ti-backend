@@ -1,0 +1,15 @@
+T53 · n8n del repo base del profe + Qdrant + ngrok (30/11/2026)
+
+Dirección pública: https://easiest-treading-unwitting.ngrok-free.dev
+
+Desde la dirección pública:
+  /healthz: 200
+  /webhook/kb-index y /webhook/rag-assist sin secreto: 403
+  kb-index con secreto y lote vacío: ok false, etapa validacion
+  rag-assist con secreto, consulta de la máquina de café: Sin resultados, llm_invocado false
+  /collections: responde la página de n8n (Qdrant no está expuesto)
+  Registro de propietario cerrado (showSetupOnFirstLoad false)
+En local, contra la misma instalación: reindexar dos veces deja 22 puntos.
+
+Observado: la generación con gemini-3.6-flash falla con frecuencia, por tiempo agotado (18 s) o por
+límite de solicitudes de Google (429). En una tanda de 10 consultas seguidas fallaron 9.
