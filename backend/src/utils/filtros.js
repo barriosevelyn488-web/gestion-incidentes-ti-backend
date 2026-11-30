@@ -5,7 +5,7 @@ export const PRIORIDADES_VALIDAS = ['Baja', 'Media', 'Alta', 'Crítica'];
 export const ESTADOS_INCIDENTE_VALIDOS = ['Abierto', 'En proceso', 'Resuelto', 'Cerrado'];
 const REGEX_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-function esFechaRealValida(texto) {
+export function esFechaRealValida(texto) {
   if (!REGEX_FECHA_ISO.test(texto)) return false;
   const fecha = new Date(`${texto}T00:00:00Z`);
   return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === texto;

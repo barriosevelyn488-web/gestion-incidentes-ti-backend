@@ -50,4 +50,11 @@ export const config = {
     topK: Number(process.env.RAG_TOP_K) || 5,
     scoreThreshold: Number(process.env.RAG_SCORE_THRESHOLD) || 0.67,
   },
+
+  auth: {
+    enabled: process.env.AUTH_ENABLED === 'true',
+    jwtSecret: process.env.JWT_SECRET || 'clave_jwt_local_cambiar_en_env',
+    expiresIn: process.env.JWT_EXPIRES_IN || '8h',
+    cookieName: 'token',
+  },
 };

@@ -3,6 +3,7 @@ import { body, param, query } from 'express-validator';
 import {
   ESTADOS_INCIDENTE_VALIDOS,
   PRIORIDADES_VALIDAS,
+  esFechaRealValida,
 } from '../utils/filtros.js';
 
 const REGEX_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -33,13 +34,25 @@ export const validarListadoIncidentes = [
   query('fecha_inicio')
     .optional({ values: 'falsy' })
     .trim()
-    .matches(REGEX_FECHA_ISO)
-    .withMessage('fecha_inicio debe tener formato YYYY-MM-DD'),
+    .custom((valor) => {
+      if (!esFechaRealValida(valor)) {
+        throw new Error('fecha_inicio debe ser una fecha válida YYYY-MM-DD');
+      }
+      return true;
+    }),
   query('fecha_fin')
     .optional({ values: 'falsy' })
     .trim()
-    .matches(REGEX_FECHA_ISO)
-    .withMessage('fecha_fin debe tener formato YYYY-MM-DD'),
+    .custom((valor, { req }) => {
+      if (!esFechaRealValida(valor)) {
+        throw new Error('fecha_fin debe ser una fecha válida YYYY-MM-DD');
+      }
+      const inicio = req.query?.fecha_inicio ? String(req.query.fecha_inicio).trim() : '';
+      if (inicio && esFechaRealValida(inicio) && inicio > valor) {
+        throw new Error('fecha_inicio no puede ser mayor que fecha_fin');
+      }
+      return true;
+    }),
   query('page')
     .optional({ values: 'falsy' })
     .isInt({ min: 1 })
@@ -76,9 +89,15 @@ export const validarCrearIncidente = [
     .isIn(PRIORIDADES_VALIDAS)
     .withMessage(`Prioridad inválida; permitidas: ${PRIORIDADES_VALIDAS.join(', ')}`),
   body('usuario_id')
-    .isInt({ min: 1 })
-    .withMessage('usuario_id debe ser un entero positivo')
-    .toInt(),
+    .custom((valor, { req }) => {
+      if (req.user?.rol === 'USUARIO') return true;
+      const num = Number(valor);
+      if (!Number.isInteger(num) || num < 1) {
+        throw new Error('usuario_id debe ser un entero positivo');
+      }
+      return true;
+    })
+    .customSanitizer((valor) => (valor !== undefined && valor !== '' ? Number(valor) : valor)),
   body('estado')
     .optional()
     .isString()

@@ -10,7 +10,11 @@ export class AsistenciaController extends BaseController {
 
   postAsistencia = async (req, res, next) => {
     try {
-      const resultado = await this.asistenciaService.solicitarAsistencia(req.params.id, req.body);
+      const resultado = await this.asistenciaService.solicitarAsistencia(
+        req.params.id,
+        req.body,
+        req.user
+      );
       return this.sendCreated(res, resultado);
     } catch (error) {
       this.handleError(next, error);

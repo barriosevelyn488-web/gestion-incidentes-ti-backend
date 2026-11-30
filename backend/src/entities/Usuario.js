@@ -8,14 +8,21 @@ export class Usuario extends BaseEntity {
     this.nombre = row.nombre;
     this.correo = row.correo;
     this.area = row.area;
+    if (row.rol) {
+      this.rol = row.rol;
+    }
   }
 
   toJSON() {
-    return {
+    const base = {
       id: this.id,
       nombre: this.nombre,
       correo: this.correo,
       area: this.area,
     };
+    if (this.rol) {
+      base.rol = this.rol;
+    }
+    return base;
   }
 }
