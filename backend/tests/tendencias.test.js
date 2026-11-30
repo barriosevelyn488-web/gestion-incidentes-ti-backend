@@ -2,10 +2,14 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import app from '../src/app.js';
-import { armarCategoriaRecurrente } from '../src/services/tendencias.service.js';
+import { TendenciasService } from '../src/services/tendencias.service.js';
 
 let server;
 let baseUrl;
+
+// El servicio recibe un modelo falso: no hace falta base de datos.
+const recurrente = (filas) =>
+  new TendenciasService({ categoriaRecurrente: async () => filas }).categoriaRecurrente([]);
 
 before(async () => {
   server = app.listen(0, '127.0.0.1');
@@ -31,7 +35,7 @@ describe('RF06: endpoints de tendencias', () => {
       exigirRechazo(`${ruta}?prioridad=Urgente`, 'prioridad'));
   }
 
-  it('categoría recurrente: top sale de la primera fila y convierte a número', () => {
+  it('categoría recurrente: top sale de la primera fila y convierte a número', async () => {
     const fila = {
       categoria: 'Conectividad',
       total_categoria: '45',
@@ -40,7 +44,7 @@ describe('RF06: endpoints de tendencias', () => {
       ocurrencias: '15',
       porcentaje_en_categoria: '33.33',
     };
-    assert.deepEqual(armarCategoriaRecurrente([fila]), {
+    assert.deepEqual(await recurrente([fila]), {
       top: { categoria: 'Conectividad', total: 45, porcentaje: 30 },
       problemas: [
         {
@@ -53,7 +57,7 @@ describe('RF06: endpoints de tendencias', () => {
     });
   });
 
-  it('categoría recurrente sin datos: top null', () => {
-    assert.deepEqual(armarCategoriaRecurrente([]), { top: null, problemas: [] });
+  it('categoría recurrente sin datos: top null', async () => {
+    assert.deepEqual(await recurrente([]), { top: null, problemas: [] });
   });
 });

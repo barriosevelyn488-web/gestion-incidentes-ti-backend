@@ -1,20 +1,41 @@
 // [Majo · T31 · Controlador de analítica: Ind 3, 5 y 6]
-import {
-  obtenerCategoriaRecurrente,
-  obtenerTendencia,
-  obtenerTiempoResolucion,
-} from '../services/tendencias.service.js';
-import { responderOk } from '../utils/response.js';
+import { BaseController } from './base.controller.js';
+import { tendenciasService as servicioTendencias } from '../services/tendencias.service.js';
 
-export async function getTendencia(req, res) {
-  const granularidad = req.query.granularidad || 'semana';
-  return responderOk(res, await obtenerTendencia(req.filtrosAnalitica, granularidad));
+export class TendenciasController extends BaseController {
+  constructor(tendenciasService = servicioTendencias) {
+    super();
+    this.tendenciasService = tendenciasService;
+  }
+
+  getTendencia = async (req, res, next) => {
+    try {
+      const granularidad = req.query.granularidad || 'semana';
+      const data = await this.tendenciasService.tendencia(req.filtrosAnalitica, granularidad);
+      return this.sendSuccess(res, data);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  getTiempoResolucion = async (req, res, next) => {
+    try {
+      const data = await this.tendenciasService.tiempoResolucion(req.filtrosAnalitica);
+      return this.sendSuccess(res, data);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  getCategoriaRecurrente = async (req, res, next) => {
+    try {
+      const data = await this.tendenciasService.categoriaRecurrente(req.filtrosAnalitica);
+      return this.sendSuccess(res, data);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
 }
 
-export async function getTiempoResolucion(req, res) {
-  return responderOk(res, await obtenerTiempoResolucion(req.filtrosAnalitica));
-}
-
-export async function getCategoriaRecurrente(req, res) {
-  return responderOk(res, await obtenerCategoriaRecurrente(req.filtrosAnalitica));
-}
+export const tendenciasController = new TendenciasController();
+export default TendenciasController;
