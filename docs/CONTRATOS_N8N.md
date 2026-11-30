@@ -3,7 +3,7 @@
 > Solo **Express** llama a n8n. Solo **n8n** llama a Gemini y Qdrant.
 > Autenticación de webhooks: header `x-webhook-secret: ${N8N_WEBHOOK_SECRET}` (credencial *Header Auth* en el nodo Webhook).
 > En producción n8n corre con el **repo base del profe** y se publica con **ngrok**: Express agrega además `ngrok-skip-browser-warning: true`. Ver [DESPLIEGUE.md](DESPLIEGUE.md).
-> Ambos webhooks usan **Respond to Webhook** y siempre responden HTTP 200 con `ok: true|false` (salvo 401 por secreto inválido).
+> Ambos webhooks usan **Respond to Webhook** y siempre responden HTTP 200 con `ok: true|false` (salvo 403 por secreto inválido).
 
 ## 1. Parámetros fijos del modelo vectorial
 
@@ -128,6 +128,8 @@ flowchart LR
 ```json
 { "ok": false, "estado": "Error", "etapa": "embedding", "detalle": "401 API key not valid" }
 ```
+
+`errores` es una lista de textos (`artículo 7 (embedding): …`). Si falla solo parte del lote se responde `ok:true` con los fallos en `errores`; si no se pudo indexar ni eliminar nada, `ok:false` con `etapa` (`validacion`, `embedding`, `dimension`, `upsert`, `eliminacion`). Sin el secreto correcto el webhook responde 403.
 
 **Verificación (rúbrica R2):** reindexar 2 veces seguidas → `GET /collections/kb_articulos` → `points_count` = artículos `Activo` + `verificado` en MySQL (no se duplica).
 
