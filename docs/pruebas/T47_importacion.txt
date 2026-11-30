@@ -1,0 +1,13 @@
+T47 · Flujos exportados y probados en un n8n recién creado (29/11/2026)
+
+- Los dos JSON del repositorio son iguales (nodos, parámetros y conexiones) a los flujos activos en n8n.
+- pinData vacío y sin claves de Google en el repositorio.
+- Contenedor n8nio/n8n:latest nuevo, sin volumen, con credenciales falsas (borrado al terminar):
+  importar y publicar los dos flujos: correcto
+  rag-assist sin secreto: HTTP 403
+  kb-index con lote vacío: ok false, etapa validacion
+  kb-index eliminando un id inexistente: ok true, eliminados 1
+  rag-assist con clave de Gemini inválida: ok false, EMBEDDING_ERROR
+
+La importación se hizo por línea de comandos; la importación desde la interfaz y la reasignación
+manual de credenciales no se probaron.
