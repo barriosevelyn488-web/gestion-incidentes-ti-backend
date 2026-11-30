@@ -50,6 +50,8 @@
 | 30/11/2026 | Majo | Claude Code | n8n público con ngrok (`T53`) | La IA adaptó el repo base, copió las credenciales entre contenedores, importó los flujos, abrió el túnel y documentó, a petición de Majo | Majo creó la cuenta de ngrok y la de n8n y puso el token. Verificado desde la dirección pública | `docs/deploy-n8n` |
 | 30/11/2026 | Majo | Claude Code | Informe de analítica, indicadores 3, 5 y 6 (`T41`) | La IA midió las cifras y redactó el borrador de interpretaciones y conclusiones a petición de Majo | Cifras comprobadas con SQL. Pendiente: que Majo revise, ajuste y haga suyas las conclusiones, y las capturas del dashboard | PR #32 |
 | 30/11/2026 | Majo | Claude Code | Pruebas funcionales P01, P03, P06 y P08 (`T38`) | La IA las ejecutó por API y guardó las salidas, a petición de Majo | Ninguna queda Aprobada: faltan la interfaz, las capturas, repetir las que usan Gemini y la comprobación de Majo | PR #33 |
+| 30/11/2026 | Majo | Claude Code | Límite de Gemini y pruebas P01, P02 y P06 (`T38`) | La IA diagnosticó el 429, cambió el modelo de chat y repitió las pruebas por API, a petición de Majo | Faltan las capturas de interfaz y la comprobación de Majo | PR #33 |
+| 30/11/2026 | Majo | Claude Code | Redacción del RAG con OpenAI (`T27`) | La IA cambió el nodo de generación, añadió salida estructurada y repitió P01, P02, P03 y P06, a petición de Majo | Majo decidió el cambio y creó la credencial. Revisión de Majo pendiente | PR #33 |
 
 ## 5. Lo que NO se delega de forma ciega
 
