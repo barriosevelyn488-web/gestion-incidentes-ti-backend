@@ -1,0 +1,10 @@
+-- Archivo: database/analitica/ind1_total_periodo.sql
+-- Ejecutado sobre Aiven MySQL 8 (gestion_incidentes_ti)
+
++---------+------------+------------+
+| periodo | incidentes | porcentaje |
++---------+------------+------------+
+| 2026-09 | 53         | 35.33      |
+| 2026-10 | 53         | 35.33      |
+| 2026-11 | 44         | 29.33      |
++---------+------------+------------+

@@ -1,0 +1,12 @@
+-- Archivo: database/analitica/ind2_por_categoria.sql
+-- Ejecutado sobre Aiven MySQL 8 (gestion_incidentes_ti)
+
++--------------+------------------------+------------+------------+
+| categoria_id | categoria              | frecuencia | porcentaje |
++--------------+------------------------+------------+------------+
+| 3            | Conectividad           | 45         | 30         |
+| 4            | Aplicaciones           | 35         | 23.33      |
+| 1            | Software               | 28         | 18.67      |
+| 2            | Hardware               | 25         | 16.67      |
+| 5            | Servicios informáticos | 17         | 11.33      |
++--------------+------------------------+------------+------------+
