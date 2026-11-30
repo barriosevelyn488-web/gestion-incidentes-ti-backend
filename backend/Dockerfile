@@ -1,4 +1,4 @@
-# [Evelyn · T25 · Imagen Node.js 22 ligera para el API Express]
+# Autora: Evelyn Barrios
 FROM node:22-alpine
 
 WORKDIR /app
