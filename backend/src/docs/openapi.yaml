@@ -11,6 +11,8 @@ info:
     Se visualiza en **Swagger UI** en `http://localhost:3000/api/docs` (tarea T37).
 security: []
 servers:
+  - url: /api
+    description: Servidor actual (Producción Vercel o Local)
   - url: http://localhost:3000/api
     description: Local (Docker Compose)
 tags:

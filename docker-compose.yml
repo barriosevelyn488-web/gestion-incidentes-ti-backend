@@ -99,7 +99,10 @@ services:
       N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-secreto_local_cambiar_en_env}
       N8N_TIMEOUT_MS: ${N8N_TIMEOUT_MS:-30000}
       RAG_TOP_K: ${RAG_TOP_K:-5}
-      RAG_SCORE_THRESHOLD: ${RAG_SCORE_THRESHOLD:-0.60}
+      RAG_SCORE_THRESHOLD: ${RAG_SCORE_THRESHOLD:-0.67}
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      JWT_SECRET: ${JWT_SECRET:-clave_jwt_local_cambiar_en_env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
     ports:
       - "${PORT:-3000}:3000"
     healthcheck:
