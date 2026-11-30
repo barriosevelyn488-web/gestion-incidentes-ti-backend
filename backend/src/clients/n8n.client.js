@@ -60,7 +60,7 @@ export class N8nClient {
 
   async syncArticulos(articulos = []) {
     return this.enviarPost(this.config.webhookKbIndex, {
-      accion: 'sync',
+      operacion: 'sync',
       articulos,
     });
   }
