@@ -100,7 +100,9 @@ ORDER BY semana;
 | 2026-W47 | 2026-11-16 | 5 | -11 |
 | 2026-W48 | 2026-11-23 | 9 | +4 |
 
-**Gráfico:** _(captura del dashboard pendiente)_
+**Gráfico (dashboard, sin filtros):**
+
+![Tendencia semanal de incidentes](pruebas/T41_ind3_tendencia.png)
 
 **Interpretación:** No hay una tendencia sostenida de crecimiento ni de caída. En 13 semanas el volumen oscila entre **5** (W47) y **17** incidentes (W41), con un promedio de **11.54** por semana. Las semanas de los extremos pueden ser parciales: los datos empiezan el martes 01/09 y terminan el viernes 27/11. Con tan pocos casos por semana, una variación aislada no basta para afirmar que algo cambió.
 
@@ -175,7 +177,9 @@ ORDER BY promedio_horas;
 | Media | 47 | 37.41 |
 | Baja | 17 | 70.45 |
 
-**Gráfico:** _(captura del dashboard pendiente)_
+**Gráfico (dashboard, sin filtros):**
+
+![Tiempo promedio por categoría](pruebas/T41_ind5_tiempo.png)
 
 **Interpretación:** Sobre los 105 incidentes resueltos o cerrados, **Servicios informáticos** tiene el promedio más alto (**47.23 h**) y **Hardware** el más bajo (**18.96 h**). La diferencia no debe leerse como que un área sea más lenta: la prioridad pesa mucho más (de 4.46 h en Crítica a 70.45 h en Baja) y las categorías tienen mezclas distintas. En Servicios informáticos el 75.00 % de los resueltos es Baja o Media; en Hardware, el 35.71 %.
 
@@ -206,7 +210,9 @@ ORDER BY promedio_horas;
 | | El correo no envía mensajes | 2 | 11.76 |
 | | Restablecer contraseña | 2 | 11.76 |
 
-**Gráfico:** _(captura del dashboard pendiente)_
+**Gráfico (dashboard, filtrado hasta el 27/11/2026, el fin del periodo del informe):**
+
+![Problemas más frecuentes](pruebas/T41_ind6_recurrente.png)
 
 **Interpretación:** **Conectividad** es la categoría más recurrente (45 de 150). Dentro de ella, dos problemas explican **28 de los 45** casos (62.22 %). En Aplicaciones, un solo problema, el cierre del ERP en facturación, reúne **13 de 35** (37.14 %).
 
