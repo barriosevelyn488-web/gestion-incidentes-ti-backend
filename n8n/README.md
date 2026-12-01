@@ -27,7 +27,7 @@ Contratos y nodos: [docs/CONTRATOS_N8N.md](../docs/CONTRATOS_N8N.md)
 4. Publicar (activar) los dos flujos. Las URL de producción son `/webhook/...`; las de `/webhook-test/...` solo sirven con el editor abierto.
 5. Indexar la base de conocimiento: `POST /api/articulos/reindexar` (deben quedar 22 puntos).
 
-Los flujos leen `QDRANT_URL`, `QDRANT_COLLECTION` y `OPENAI_CHAT_MODEL` (opcional) del entorno de n8n, y necesitan `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`; `docker-compose.yml` ya los define.
+Los flujos leen `QDRANT_URL`, `QDRANT_COLLECTION` y `OPENAI_CHAT_MODEL` (opcional) del entorno de n8n, y necesitan `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`. `docker-compose.yml` define `QDRANT_URL`, `QDRANT_COLLECTION` y el acceso al entorno; no pasa `OPENAI_CHAT_MODEL`, así que para cambiar de modelo hay que añadirlo en el servicio de n8n.
 
 ## Preparar el entorno local (T12)
 
