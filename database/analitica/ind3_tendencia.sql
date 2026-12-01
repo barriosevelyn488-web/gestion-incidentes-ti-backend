@@ -11,6 +11,7 @@ SET @prioridad    = NULL; -- Ej: 'Alta'
 -- Semanal: semana ISO (modo 3, de lunes a domingo).
 -- inicio es la primera fecha con incidentes dentro de la semana.
 -- variacion es la diferencia con la fila anterior; la primera queda en NULL.
+-- La API añade además, con total 0, las semanas o días sin incidentes entre el primero y el último.
 WITH semanas AS (
     SELECT
         YEARWEEK(i.fecha_creacion, 3) AS semana,
