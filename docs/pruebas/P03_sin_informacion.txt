@@ -1,0 +1,44 @@
+P03
+Ejecutada el 30/11/2026 por API: backend de dev con autenticación integrada (commit a69a73f, AUTH_ENABLED sin activar), MySQL 8.0 temporal con 01 a 05, n8n del repo base, Qdrant, embeddings gemini-embedding-2 y redacción con OpenAI gpt-4.1-mini. Umbral 0.67. Sin interfaz.
+Sustituye a una ejecución anterior del mismo día que, por error, se atendió desde un proceso del backend con código antiguo que había quedado abierto.
+
+## POST /api/incidentes -> HTTP 201
+id 153: Máquina de café. La máquina de café del lobby no calienta el agua
+
+## POST /api/incidentes/153/asistencia -> HTTP 201
+{
+  "ok": true,
+  "data": {
+    "consulta_id": 3,
+    "incidente_id": 153,
+    "estado": "Sin resultados",
+    "pregunta": "¿Qué pasos técnicos debo aplicar para resolver este incidente?",
+    "fecha_consulta": "2026-11-30T11:49:05",
+    "respuesta": null,
+    "fuentes": [],
+    "calificacion": null,
+    "mensaje": "No hay artículos verificados con relevancia suficiente para este incidente. Se recomienda escalar y documentar la solución."
+  }
+}
+
+## MySQL (consultas_ia y fuentes_respuesta)
++----------+----------------+---------------+-------------+-----------+-----------+
+| consulta | estado         | detalle_error | articulo_id | similitud | categoria |
++----------+----------------+---------------+-------------+-----------+-----------+
+|        3 | Sin resultados | NULL          |        NULL |      NULL | NULL      |
++----------+----------------+---------------+-------------+-----------+-----------+
+
+## Respuesta directa del webhook rag-assist (meta)
+{
+  "ok": true,
+  "estado": "Sin resultados",
+  "solucion_sugerida": null,
+  "pasos": [],
+  "fuentes": [],
+  "meta": {
+    "top_k": 5,
+    "score_threshold": 0.67,
+    "recuperadas": 0,
+    "llm_invocado": false
+  }
+}

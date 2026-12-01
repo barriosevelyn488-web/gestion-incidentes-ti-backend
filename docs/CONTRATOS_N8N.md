@@ -236,7 +236,7 @@ Eres un asistente de soporte técnico. Reglas:
 ```
 `codigo_error` ∈ `INVALID_INPUT`, `EMBEDDING_ERROR`, `VECTOR_DB_ERROR`, `LLM_ERROR`, `INVALID_LLM_OUTPUT`.
 
-Notas de la implementación: la generación usa un nodo HTTP (`generateContent`) con el modelo de `GEMINI_CHAT_MODEL`. `Sin resultados` puede llegar con `llm_invocado:true` si hubo artículos sobre el umbral pero el modelo respondió `SIN_INFORMACION`. Una cita a un artículo no recuperado produce `INVALID_LLM_OUTPUT`. `mensaje` se recorta a 300 caracteres.
+Notas de la implementación: desde el 30/11/2026 la redacción usa OpenAI (`chat/completions`, nodo `OpenAI genera`) con el modelo de `OPENAI_CHAT_MODEL` (por defecto `gpt-4.1-mini`) y salida estructurada: cada paso trae su `articulo_id`, limitado a los recuperados, y el flujo escribe la cita. Los embeddings siguen en Gemini. El cambio se hizo porque `gemini-3.6-flash` gratis admite 20 solicitudes por día. `Sin resultados` puede llegar con `llm_invocado:true` si hubo artículos sobre el umbral pero el modelo respondió `SIN_INFORMACION`. Una cita a un artículo no recuperado produce `INVALID_LLM_OUTPUT`. `mensaje` se recorta a 300 caracteres.
 
 ### Qué hace Express con la respuesta
 

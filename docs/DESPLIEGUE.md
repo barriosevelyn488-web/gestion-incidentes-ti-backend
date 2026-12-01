@@ -101,6 +101,8 @@ export const USE_MOCKS = false;
 - Crear la colección `kb_articulos` (ver [CONTRATOS_N8N.md](CONTRATOS_N8N.md), sección 1) y después reindexar.
 - Para la demo: `docker compose up -d qdrant postgres n8n ngrok`.
 
+- Redacción: OpenAI con `OPENAI_CHAT_MODEL=gpt-4.1-mini` y la credencial `OpenAI API Key` (consume saldo). Embeddings: Gemini. `gemini-3.6-flash` gratis admite 20 solicitudes por día.
+
 Evidencia: [pruebas/T53_n8n_ngrok.txt](pruebas/T53_n8n_ngrok.txt).
 8. Crear la colección `kb_articulos` (768, Cosine) desde un nodo HTTP o con `curl http://localhost:6333/...`.
 
