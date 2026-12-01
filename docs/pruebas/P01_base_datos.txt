@@ -1,0 +1,10 @@
+P01 · filas en la base de datos (MySQL temporal, 30/11/2026)
+consultas_ia, fuentes_respuesta de la consulta #1
++----------+--------------+------------+---------------+-------------+-----------+
+| consulta | incidente_id | estado     | detalle_error | articulo_id | similitud |
++----------+--------------+------------+---------------+-------------+-----------+
+|        1 |          151 | Respondida | NULL          |          11 |    0.7685 |
+|        1 |          151 | Respondida | NULL          |          13 |    0.7263 |
+|        1 |          151 | Respondida | NULL          |          12 |    0.7097 |
+|        1 |          151 | Respondida | NULL          |          15 |    0.6964 |
++----------+--------------+------------+---------------+-------------+-----------+
