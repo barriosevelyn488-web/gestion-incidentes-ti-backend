@@ -1,0 +1,15 @@
+meta {
+  name: Borrar_Ticket
+  type: http
+  seq: 14
+}
+
+delete {
+  url: {{baseUrl}}/incidentes/{{ticketId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Limpia el ticket de prueba (el admin puede borrar en cualquier estado).
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Login_Admin_Otra_Vez
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "correo": "ana.lopez@empresa.test",
+  "password": "Soporte2026!"
+}
+}
+
+docs {
+  Vuelve a la sesión ADMIN (el intento anterior no cambia la cookie, pero se deja explícito).
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Crear_Usuario
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/admin/usuarios
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "nombre": "Usuario de Prueba",
+  "correo": "{{correoNuevo}}",
+  "area": "Ventas",
+  "password": "Prueba2026!",
+  "rol": "USUARIO"
+}
+}
+
+script:pre-request {
+  bru.setVar("correoNuevo", "prueba." + Date.now() + "@empresa.test");
+}
+
+script:post-response {
+  bru.setVar("usuarioNuevoId", res.body.data.id);
+}
+
+docs {
+  Crea un usuario con correo único y guarda su id en usuarioNuevoId.
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Comentario_Soporte
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/incidentes/{{ticketId}}/comentarios
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "comentario": "El proveedor confirmó una falla en la zona; estimado 2 horas"
+}
+}
+
+docs {
+  Comentario visible para el usuario.
+}
