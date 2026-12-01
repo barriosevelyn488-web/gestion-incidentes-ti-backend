@@ -38,6 +38,11 @@ export class AuthService extends BaseService {
       throw this.crearError(401, 'UNAUTHENTICATED', 'Correo o contraseña incorrectos');
     }
 
+    // Se revisa después de la clave para no revelar qué correos existen.
+    if (usuarioDb.activo !== undefined && Number(usuarioDb.activo) === 0) {
+      throw this.crearError(403, 'ACCOUNT_DISABLED', 'Tu cuenta está desactivada; contacta a soporte');
+    }
+
     const usuario = {
       id: usuarioDb.id,
       nombre: usuarioDb.nombre,
