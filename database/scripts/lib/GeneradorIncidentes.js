@@ -50,14 +50,15 @@ export class GeneradorIncidentes {
       prioridad: prioridad.nombre,
       creado,
       resuelto: creado + duracion,
-      usuarioId: this.azar.entero(1, 10),
+      usuarioId: this.azar.entero(1, this.opciones.usuarios),
     };
   }
 
   // Quedan abiertos: los que no alcanzaban a resolverse antes del corte y, hasta
   // completar el cupo, otros elegidos con más probabilidad cuanto más recientes.
   elegirAbiertos(incidentes) {
-    const { inicio, fin, corte, abiertos: cupo } = this.opciones;
+    const { inicio, fin, corte, proporcionAbiertos } = this.opciones;
+    const cupo = Math.round(incidentes.length * proporcionAbiertos);
     const abiertos = new Set(incidentes.filter((i) => i.resuelto > corte));
     while (abiertos.size < cupo) {
       const candidatos = incidentes.filter((i) => !abiertos.has(i));

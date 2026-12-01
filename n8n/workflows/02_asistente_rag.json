@@ -36,7 +36,7 @@
         300
       ],
       "parameters": {
-        "jsCode": "const b = $input.first().json.body ?? {};\nconst limpio = (v) => String(v ?? '').trim();\nconst partes = [limpio(b.titulo), limpio(b.descripcion), limpio(b.pregunta)].filter(Boolean);\n\nconst topK = Number.isInteger(b.top_k) && b.top_k >= 1 && b.top_k <= 10 ? b.top_k : 5;\n// Se admite 0 para poder calibrar el umbral (T36).\nconst umbral = typeof b.score_threshold === 'number' && b.score_threshold >= 0\n  && b.score_threshold <= 1 ? b.score_threshold : 0.6;\n\nreturn [{ json: {\n  valido: partes.length > 0,\n  titulo: limpio(b.titulo),\n  descripcion: limpio(b.descripcion),\n  pregunta: limpio(b.pregunta),\n  top_k: topK,\n  score_threshold: umbral,\n  texto_consulta: `task: question answering | query: ${partes.map((p) => p.replace(/\\.+$/, '')).join('. ')}`,\n} }];"
+        "jsCode": "const b = $input.first().json.body ?? {};\nconst limpio = (v) => String(v ?? '').trim();\nconst partes = [limpio(b.titulo), limpio(b.descripcion), limpio(b.pregunta)].filter(Boolean);\n\nconst topK = Number.isInteger(b.top_k) && b.top_k >= 1 && b.top_k <= 10 ? b.top_k : 5;\n// Se admite 0 para poder calibrar el umbral (T36).\nconst umbral = typeof b.score_threshold === 'number' && b.score_threshold >= 0\n  && b.score_threshold <= 1 ? b.score_threshold : 0.67;\n\nreturn [{ json: {\n  valido: partes.length > 0,\n  titulo: limpio(b.titulo),\n  descripcion: limpio(b.descripcion),\n  pregunta: limpio(b.pregunta),\n  top_k: topK,\n  score_threshold: umbral,\n  texto_consulta: `task: question answering | query: ${partes.map((p) => p.replace(/\\.+$/, '')).join('. ')}`,\n} }];"
       }
     },
     {
@@ -101,7 +101,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-2', content: { parts: [{ text: $json.texto_consulta }] }, outputDimensionality: 768 }) }}",
         "options": {
-          "timeout": 8000
+          "timeout": 5000
         },
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth"
@@ -179,7 +179,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ (() => { const c = $('Preparar consulta').first().json; return JSON.stringify({ vector: $json.embedding.values, limit: c.top_k, score_threshold: c.score_threshold, with_payload: true, with_vector: false, filter: { must: [{ key: 'activo', match: { value: true } }] } }); })() }}",
         "options": {
-          "timeout": 5000
+          "timeout": 3000
         }
       },
       "onError": "continueErrorOutput",
@@ -275,7 +275,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ (() => { const ids = $json.fuentes.map((f) => f.articulo_id); return JSON.stringify({ model: $env.OPENAI_CHAT_MODEL || 'gpt-4.1-mini', temperature: 0.1, response_format: { type: 'json_schema', json_schema: { name: 'respuesta_soporte', strict: true, schema: { type: 'object', additionalProperties: false, required: ['sin_informacion', 'solucion_sugerida', 'pasos'], properties: { sin_informacion: { type: 'boolean' }, solucion_sugerida: { type: 'string' }, pasos: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['texto', 'articulo_id'], properties: { texto: { type: 'string' }, articulo_id: { type: 'integer', enum: ids } } } } } } } }, messages: [ { role: 'system', content: $json.sistema }, { role: 'user', content: $json.usuario } ] }); })() }}",
         "options": {
-          "timeout": 18000
+          "timeout": 11000
         },
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth"
