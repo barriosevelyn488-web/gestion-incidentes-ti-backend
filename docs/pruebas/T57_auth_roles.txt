@@ -1,0 +1,37 @@
+Autora: Evelyn Barrios
+Prueba de autenticación y roles (JWT en cookie httpOnly) · 01/12/2026
+Backend local (AUTH_ENABLED=true) conectado a Aiven MySQL, base gestion_incidentes_ti
+Migración database/05_auth_roles.sql ya aplicada en Aiven. Clave demo de las cuentas semilla: Soporte2026!
+
+## GET /api/incidentes sin sesión -> HTTP 401
+{"ok":false,"error":{"code":"UNAUTHENTICATED","message":"Inicia sesión para continuar","details":[]}}
+
+## POST /api/auth/login con clave incorrecta -> HTTP 401
+{"ok":false,"error":{"code":"UNAUTHENTICATED","message":"Correo o contraseña incorrectos","details":[]}}
+
+## POST /api/auth/login diana.morales@empresa.test (USUARIO) -> HTTP 200 + Set-Cookie token (HttpOnly)
+{"ok":true,"data":{"usuario":{"id":3,"nombre":"Diana Morales","correo":"diana.morales@empresa.test","area":"Contabilidad","rol":"USUARIO"}}}
+
+## GET /api/auth/me -> HTTP 200
+{"ok":true,"data":{"authEnabled":true,"usuario":{"id":3,"nombre":"Diana Morales","area":"Contabilidad","rol":"USUARIO"}}}
+
+## GET /api/incidentes?limit=50 como USUARIO -> HTTP 200
+meta: {"page":1,"limit":50,"total":13,"totalPages":1} · usuario_id presentes en la respuesta: {3}
+(solo ve sus propios incidentes)
+
+## GET /api/incidentes/150 como USUARIO (incidente de otra persona) -> HTTP 403
+{"ok":false,"error":{"code":"FORBIDDEN","message":"Solo puedes consultar tus propios incidentes","details":[]}}
+
+## GET /api/analitica/resumen como USUARIO -> HTTP 403
+{"ok":false,"error":{"code":"FORBIDDEN","message":"No tienes permisos para realizar esta acción","details":[]}}
+
+## POST /api/auth/login ana.lopez@empresa.test (ADMIN) -> HTTP 200
+{"ok":true,"data":{"usuario":{"id":1,"nombre":"Ana López","area":"Soporte TI","rol":"ADMIN"}}}
+
+## GET /api/analitica/resumen como ADMIN -> HTTP 200
+{"ok":true,"data":{"total":150,"resueltos":105,"tasa_resolucion_pct":70,"promedio_horas":32.44,"categoria_top":{"nombre":"Conectividad","total":45,"porcentaje":30}}}
+
+## POST /api/auth/logout -> HTTP 200 y luego GET /api/auth/me -> HTTP 401
+{"ok":true,"data":{"cerrado":true}}
+
+Resultado: Aprobada. La matriz de permisos se cumple (USUARIO limitado a lo suyo, ADMIN con acceso completo).
