@@ -53,6 +53,7 @@
 | 30/11/2026 | Majo | Claude Code | Límite de Gemini y pruebas P01, P02 y P06 (`T38`) | La IA diagnosticó el 429, cambió el modelo de chat y repitió las pruebas por API, a petición de Majo | Faltan las capturas de interfaz y la comprobación de Majo | PR #33 |
 | 30/11/2026 | Majo | Claude Code | Redacción del RAG con OpenAI (`T27`) | La IA cambió el nodo de generación, añadió salida estructurada y repitió P01, P02, P03 y P06, a petición de Majo | Majo decidió el cambio y creó la credencial. Revisión de Majo pendiente | PR #33 |
 | 30/11/2026 | Majo | Claude Code | Repetición de P01, P02, P03, P06 y P08 y permisos por rol (`T38`) | La IA detectó que las ejecuciones anteriores habían usado un backend antiguo que quedó abierto, las repitió con el código actual y probó los permisos de artículos y analítica | Faltan capturas y la comprobación de Majo | PR #33 |
+| 30/11/2026 | Majo | Claude Code | Capturas de evidencia (`T38`, `T41`) | La IA levantó el entorno local, ejecutó P01, P02, P03, P06 y P08 desde la interfaz, tomó las capturas de esas pruebas y de los indicadores 5 y 6, y exportó las filas de la base, a petición de Majo | Majo tomó las capturas de la tendencia semanal y del artículo antes de desactivarlo. Faltan las de n8n de P02 y P03 y la revisión de Majo | `docs/capturas` |
 
 ## 5. Lo que NO se delega de forma ciega
 

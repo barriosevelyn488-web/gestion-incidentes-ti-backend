@@ -1,0 +1,7 @@
+P08 · filas en la base de datos (MySQL temporal, 30/11/2026)
+consultas_ia, fuentes_respuesta de la consulta #5
++----------+--------------+--------+---------------------------------+-------------+-----------+
+| consulta | incidente_id | estado | detalle_error                   | articulo_id | similitud |
++----------+--------------+--------+---------------------------------+-------------+-----------+
+|        5 |          151 | Error  | N8N_NETWORK_ERROR: fetch failed |        NULL |      NULL |
++----------+--------------+--------+---------------------------------+-------------+-----------+
