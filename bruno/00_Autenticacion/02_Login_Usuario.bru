@@ -1,0 +1,22 @@
+meta {
+  name: 02_Login_Usuario
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "correo": "diana.morales@empresa.test",
+  "password": "Soporte2026!"
+}
+}
+
+docs {
+  Cuenta USUARIO (Contabilidad). Con esta sesión GET /incidentes solo devuelve sus incidentes y /analitica responde 403.
+}
