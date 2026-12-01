@@ -1,0 +1,22 @@
+meta {
+  name: 01_Login_Admin
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "correo": "ana.lopez@empresa.test",
+  "password": "Soporte2026!"
+}
+}
+
+docs {
+  Cuenta ADMIN (Soporte TI). Bruno guarda la cookie httpOnly `token` y la envía en las siguientes peticiones.
+}

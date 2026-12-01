@@ -1,0 +1,64 @@
+P01
+Ejecutada el 30/11/2026 por API: backend de dev con autenticación integrada (commit a69a73f, AUTH_ENABLED sin activar), MySQL 8.0 temporal con 01 a 05, n8n del repo base, Qdrant, embeddings gemini-embedding-2 y redacción con OpenAI gpt-4.1-mini. Umbral 0.67. Sin interfaz.
+Sustituye a una ejecución anterior del mismo día que, por error, se atendió desde un proceso del backend con código antiguo que había quedado abierto.
+
+## POST /api/incidentes -> HTTP 201
+id 151: Sin acceso a internet en piso 2. El Wi-Fi conecta pero no navega
+
+## POST /api/incidentes/151/asistencia -> HTTP 201
+{
+  "ok": true,
+  "data": {
+    "consulta_id": 1,
+    "incidente_id": 151,
+    "estado": "Respondida",
+    "pregunta": "¿Qué pasos técnicos debo aplicar para resolver este incidente?",
+    "fecha_consulta": "2026-11-30T11:48:54",
+    "respuesta": {
+      "id": 1,
+      "solucion_sugerida": "El equipo está conectado al Wi-Fi pero no puede navegar, lo que indica un posible problema con la concesión DHCP o configuración de red corrupta. Se deben renovar las configuraciones de red y limpiar la caché DNS para intentar resolver el problema.",
+      "pasos": [
+        "Abrir una consola como administrador [Artículo #11]",
+        "Ejecutar ipconfig /release y luego ipconfig /renew [Artículo #11]",
+        "Ejecutar ipconfig /flushdns [Artículo #11]",
+        "Comprobar con ping 8.8.8.8 si hay respuesta [Artículo #11]",
+        "Si el ping falla, ejecutar netsh winsock reset y reiniciar el equipo [Artículo #11]"
+      ],
+      "fecha_respuesta": "2026-11-30T11:48:59"
+    },
+    "fuentes": [
+      {
+        "articulo_id": 11,
+        "titulo": "Equipo conectado al Wi-Fi sin navegación",
+        "similitud": 0.7685
+      },
+      {
+        "articulo_id": 13,
+        "titulo": "La red Wi-Fi de un área tiene señal débil o se desconecta",
+        "similitud": 0.7263
+      },
+      {
+        "articulo_id": 12,
+        "titulo": "Hay internet pero los nombres de sitios no resuelven",
+        "similitud": 0.7097
+      },
+      {
+        "articulo_id": 15,
+        "titulo": "Sin acceso a la red cableada",
+        "similitud": 0.6964
+      }
+    ],
+    "calificacion": null,
+    "mensaje": null
+  }
+}
+
+## MySQL (consultas_ia y fuentes_respuesta)
++----------+------------+---------------+-------------+-----------+--------------+
+| consulta | estado     | detalle_error | articulo_id | similitud | categoria    |
++----------+------------+---------------+-------------+-----------+--------------+
+|        1 | Respondida | NULL          |          11 |    0.7685 | Conectividad |
+|        1 | Respondida | NULL          |          13 |    0.7263 | Conectividad |
+|        1 | Respondida | NULL          |          12 |    0.7097 | Conectividad |
+|        1 | Respondida | NULL          |          15 |    0.6964 | Conectividad |
++----------+------------+---------------+-------------+-----------+--------------+

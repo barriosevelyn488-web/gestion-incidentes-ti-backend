@@ -35,7 +35,9 @@ export class IndexacionService extends BaseService {
     try {
       const respuesta = await this.n8nClient.syncArticulo(articulo.paraN8n());
       return respuesta?.ok === true && !(respuesta.errores?.length > 0);
-    } catch {
+    } catch (error) {
+      // Queda pendiente; el aviso deja rastro del motivo.
+      console.warn(`Artículo #${articulo.id} sin indexar: ${error.code ?? ''} ${error.message}`);
       return false;
     }
   }

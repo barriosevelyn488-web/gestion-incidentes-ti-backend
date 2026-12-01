@@ -1,6 +1,7 @@
 // [Majo · T31 · Ind 3, 5 y 6: da a las filas la forma del contrato]
 import { BaseService } from './base.service.js';
 import { tendenciasModel as modeloTendencias } from '../models/tendencias.model.js';
+import { SerieTemporal } from '../entities/SerieTemporal.js';
 
 export class TendenciasService extends BaseService {
   constructor(tendenciasModel = modeloTendencias) {
@@ -10,13 +11,8 @@ export class TendenciasService extends BaseService {
 
   async tendencia(filtros4, granularidad = 'semana') {
     const filas = await this.tendenciasModel.tendencia(filtros4, granularidad);
-    return filas.map((f) => ({
-      periodo: f.periodo,
-      inicio: f.inicio,
-      total: Number(f.total),
-      // La primera fila no tiene periodo anterior: se conserva null, no 0.
-      variacion: f.variacion === null ? null : Number(f.variacion),
-    }));
+    const conNumeros = filas.map((f) => ({ ...f, total: Number(f.total) }));
+    return new SerieTemporal(granularidad).completar(conNumeros);
   }
 
   async tiempoResolucion(filtros4) {
