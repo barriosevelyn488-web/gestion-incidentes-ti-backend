@@ -12,7 +12,8 @@ const CONFIGURACION = {
   inicio: Date.UTC(2026, 8, 1),
   fin: Date.UTC(2026, 10, 27),
   corte: Date.UTC(2026, 10, 28), // ninguna resolución puede quedar en el futuro
-  abiertos: 45, // 30 % de 150
+  proporcionAbiertos: 0.3,
+  usuarios: 10, // ids 1 a 10 de 02_seed_catalogos.sql
 };
 
 const generador = new GeneradorIncidentes(new Azar(SEMILLA), {
