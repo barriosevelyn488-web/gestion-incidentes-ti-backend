@@ -136,7 +136,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-2', content: { parts: [{ text: $json.texto }] }, outputDimensionality: 768 }) }}",
         "options": {
-          "timeout": 10000,
+          "timeout": 7000,
           "batching": {
             "batch": {
               "batchSize": 5,
@@ -149,7 +149,7 @@
       },
       "onError": "continueErrorOutput",
       "retryOnFail": true,
-      "maxTries": 3,
+      "maxTries": 2,
       "waitBetweenTries": 1000,
       "credentials": {
         "httpHeaderAuth": {
@@ -206,12 +206,12 @@
         "specifyBody": "json",
         "jsonBody": "={{ (() => { const a = $('Normalizar lote').item.json; return JSON.stringify({ points: [{ id: a.id, vector: $json.embedding.values, payload: { articulo_id: a.id, titulo: a.titulo, categoria: a.categoria, problema: a.problema, sintomas: a.sintomas, causa: a.causa, solucion: a.solucion, activo: true, indexado_en: new Date().toISOString() } }] }); })() }}",
         "options": {
-          "timeout": 5000
+          "timeout": 3000
         }
       },
       "onError": "continueErrorOutput",
       "retryOnFail": true,
-      "maxTries": 3,
+      "maxTries": 2,
       "waitBetweenTries": 1000
     },
     {
@@ -230,12 +230,12 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ points: [$json.id] }) }}",
         "options": {
-          "timeout": 5000
+          "timeout": 3000
         }
       },
       "onError": "continueErrorOutput",
       "retryOnFail": true,
-      "maxTries": 3,
+      "maxTries": 2,
       "waitBetweenTries": 1000
     },
     {

@@ -3,6 +3,11 @@ import { body, param, query } from 'express-validator';
 
 export const ESTADOS_ARTICULO = ['Activo', 'Borrador', 'Inactivo'];
 const MENSAJE_ESTADO = `estado inválido; valores permitidos: ${ESTADOS_ARTICULO.join(', ')}`;
+const MENSAJE_VERIFICADO = 'verificado debe ser true o false';
+
+// isIn, isInt e isBoolean revisan los arreglos elemento por elemento (y un [] pasa):
+// por eso los arreglos se rechazan antes.
+const unSoloValor = (cadena, mensaje) => cadena.not().isArray().withMessage(mensaje).bail();
 
 const textoObligatorio = (campo, { min = 1, max = 5000 } = {}) =>
   body(campo)
@@ -21,13 +26,13 @@ export const validarIdArticulo = [
 ];
 
 export const validarListadoArticulos = [
-  query('estado').optional({ values: 'falsy' }).isIn(ESTADOS_ARTICULO).withMessage(MENSAJE_ESTADO),
-  query('verificado')
-    .optional({ values: 'falsy' })
+  unSoloValor(query('estado').optional({ values: 'falsy' }), MENSAJE_ESTADO)
+    .isIn(ESTADOS_ARTICULO)
+    .withMessage(MENSAJE_ESTADO),
+  unSoloValor(query('verificado').optional({ values: 'falsy' }), MENSAJE_VERIFICADO)
     .isIn(['true', 'false'])
-    .withMessage('verificado debe ser true o false'),
-  query('categoria_id')
-    .optional({ values: 'falsy' })
+    .withMessage(MENSAJE_VERIFICADO),
+  unSoloValor(query('categoria_id').optional({ values: 'falsy' }), 'categoria_id debe ser un entero positivo')
     .isInt({ min: 1 })
     .withMessage('categoria_id debe ser un entero positivo'),
   query('q')
@@ -45,25 +50,22 @@ export const validarArticulo = [
   textoObligatorio('sintomas'),
   textoObligatorio('causa'),
   textoObligatorio('solucion'),
-  body('categoria_id')
-    .optional({ values: 'null' })
+  unSoloValor(body('categoria_id').optional({ values: 'null' }), 'categoria_id debe ser un entero positivo o null')
     .isInt({ min: 1 })
     .withMessage('categoria_id debe ser un entero positivo o null')
     .toInt(),
-  body('estado').optional().isIn(ESTADOS_ARTICULO).withMessage(MENSAJE_ESTADO),
-  body('verificado')
-    .optional()
+  unSoloValor(body('estado').optional(), MENSAJE_ESTADO).isIn(ESTADOS_ARTICULO).withMessage(MENSAJE_ESTADO),
+  unSoloValor(body('verificado').optional(), MENSAJE_VERIFICADO)
     .isBoolean({ strict: true })
-    .withMessage('verificado debe ser true o false'),
+    .withMessage(MENSAJE_VERIFICADO),
 ];
 
 export const validarEdicionArticulo = [...validarIdArticulo, ...validarArticulo];
 
 export const validarEstadoArticulo = [
   ...validarIdArticulo,
-  body('estado').isIn(ESTADOS_ARTICULO).withMessage(MENSAJE_ESTADO),
-  body('verificado')
-    .optional()
+  unSoloValor(body('estado'), MENSAJE_ESTADO).isIn(ESTADOS_ARTICULO).withMessage(MENSAJE_ESTADO),
+  unSoloValor(body('verificado').optional(), MENSAJE_VERIFICADO)
     .isBoolean({ strict: true })
-    .withMessage('verificado debe ser true o false'),
+    .withMessage(MENSAJE_VERIFICADO),
 ];

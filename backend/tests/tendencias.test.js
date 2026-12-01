@@ -2,6 +2,7 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import app from '../src/app.js';
+import { config } from '../src/config/config.js';
 import { TendenciasService } from '../src/services/tendencias.service.js';
 
 let server;
@@ -12,6 +13,7 @@ const recurrente = (filas) =>
   new TendenciasService({ categoriaRecurrente: async () => filas }).categoriaRecurrente([]);
 
 before(async () => {
+  config.auth.enabled = false; // aquí se prueba la validación, no los permisos
   server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}/api/analitica`;
@@ -29,6 +31,9 @@ async function exigirRechazo(ruta, campo) {
 describe('RF06: endpoints de tendencias', () => {
   it('rechaza una granularidad que no existe', () =>
     exigirRechazo('/tendencia?granularidad=mes', 'granularidad'));
+
+  it('rechaza una granularidad repetida', () =>
+    exigirRechazo('/tendencia?granularidad=dia&granularidad=semana', 'granularidad'));
 
   for (const ruta of ['/tendencia', '/tiempo-resolucion', '/categoria-recurrente']) {
     it(`${ruta} usa el validador común de filtros`, () =>
