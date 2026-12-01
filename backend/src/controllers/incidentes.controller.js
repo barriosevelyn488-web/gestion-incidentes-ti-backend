@@ -37,8 +37,62 @@ export class IncidentesController extends BaseController {
 
   patchEstadoIncidente = async (req, res, next) => {
     try {
-      const actualizado = await this.incidentesService.cambiarEstado(req.params.id, req.body.estado);
+      const actualizado = await this.incidentesService.cambiarEstado(req.params.id, req.body, req.user);
       return this.sendSuccess(res, actualizado);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  putIncidente = async (req, res, next) => {
+    try {
+      const actualizado = await this.incidentesService.actualizar(req.params.id, req.body, req.user);
+      return this.sendSuccess(res, actualizado);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  deleteIncidente = async (req, res, next) => {
+    try {
+      const resultado = await this.incidentesService.eliminar(req.params.id, req.user);
+      return this.sendSuccess(res, resultado);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  getEventos = async (req, res, next) => {
+    try {
+      const eventos = await this.incidentesService.listarEventos(req.params.id, req.user);
+      return this.sendSuccess(res, eventos);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  postComentario = async (req, res, next) => {
+    try {
+      const evento = await this.incidentesService.comentar(req.params.id, req.body, req.user);
+      return this.sendCreated(res, evento);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  getTablero = async (req, res, next) => {
+    try {
+      const tablero = await this.incidentesService.tablero(req.query, req.user);
+      return this.sendSuccess(res, tablero);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
+  getRadar = async (req, res, next) => {
+    try {
+      const radar = await this.incidentesService.radar(req.query, req.user);
+      return this.sendSuccess(res, radar);
     } catch (error) {
       this.handleError(next, error);
     }
