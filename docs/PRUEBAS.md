@@ -31,7 +31,7 @@
 - **Pasos:** Consultar 'El ERP muestra error al ejecutar el módulo de facturación y se cierra'.
 - **Resultado esperado:** Artículos recuperados de Aplicaciones/Software coherentes; se muestran títulos y similitudes.
 - **Evidencia requerida:** Captura + respuesta de Qdrant en ejecución de n8n
-- **Resultado obtenido:** API correcta: Respondida, 3 fuentes de Aplicaciones (17, 21, 18). La interfaz (30/11) muestra títulos y similitudes. Falta la captura de la ejecución en n8n.
+- **Resultado obtenido:** API correcta: Respondida, 3 fuentes de Aplicaciones (17, 21, 18). La interfaz (30/11) muestra títulos y similitudes. La captura de n8n (01/12, flujo ajustado) muestra la respuesta de Qdrant Search con el artículo 17 primero. Falta la revisión de Majo.
 - **Evidencias:** `docs/pruebas/P02_error_aplicacion.txt` y `docs/pruebas/P02_*.png`
 - **Estado:** Pendiente
 
@@ -41,7 +41,7 @@
 - **Pasos:** Consultar algo fuera de la KB, p. ej. 'La máquina de café del lobby no calienta el agua'.
 - **Resultado esperado:** Estado Sin resultados, fuentes vacías, mensaje de ausencia de información; meta.llm_invocado=false.
 - **Evidencia requerida:** Captura UI + ejecución n8n (rama sin resultados)
-- **Resultado obtenido:** API correcta: Sin resultados, sin fuentes y llm_invocado false. La interfaz (30/11) muestra "Sin información suficiente". Falta la captura de la ejecución en n8n.
+- **Resultado obtenido:** API correcta: Sin resultados, sin fuentes y llm_invocado false. La interfaz (30/11) muestra "Sin información suficiente". La captura de n8n (01/12, flujo ajustado) muestra la ejecución por la rama "Sin resultados", sin pasar por OpenAI. Falta la revisión de Majo.
 - **Evidencias:** `docs/pruebas/P03_sin_informacion.txt` y `docs/pruebas/P03_*.png`
 - **Estado:** Pendiente
 
