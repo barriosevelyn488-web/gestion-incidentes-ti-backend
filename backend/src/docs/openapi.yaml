@@ -8,7 +8,13 @@ info:
 
     **Sobre de respuesta:** éxito `{ ok: true, data, meta }` · error `{ ok: false, error: { code, message, details } }`.
 
-    Se visualiza en **Swagger UI** en `http://localhost:3000/api/docs` (tarea T37).
+    Se visualiza en **Swagger UI** en `/api/docs` (local y producción, tarea T37).
+
+    **Autenticación:** controlada por `AUTH_ENABLED`. Con `true`, `POST /auth/login` deja una cookie
+    `httpOnly` llamada `token` (JWT, 8 h) que el navegador envía sola; también se acepta
+    `Authorization: Bearer <token>`. Rol `USUARIO` solo ve y consulta sus incidentes; rol `ADMIN`
+    (Soporte TI) además cambia estados, administra la base de conocimiento y ve la analítica.
+    Sin sesión responde `401 UNAUTHENTICATED`; con rol insuficiente, `403 FORBIDDEN`.
 security: []
 servers:
   - url: /api
@@ -17,6 +23,7 @@ servers:
     description: Local (Docker Compose)
 tags:
   - { name: Salud, description: Estado del servicio }
+  - { name: Autenticación, description: 'Login, registro y sesión con JWT en cookie httpOnly (Evelyn)' }
   - { name: Catálogos, description: Categorías y usuarios (Evelyn) }
   - { name: Incidentes, description: RF01 (Evelyn) }
   - { name: Base de conocimiento, description: RF02 / RF03 (Majo; reindexar Evelyn) }
@@ -34,6 +41,58 @@ paths:
           description: Servicio arriba
           content: { application/json: { schema: { $ref: '#/components/schemas/HealthResponse' } } }
         '503': { $ref: '#/components/responses/Error' }
+
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Iniciar sesión (deja la cookie httpOnly `token`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            example: { correo: ana.lopez@empresa.test, password: Soporte2026! }
+      responses:
+        '200':
+          description: Sesión iniciada
+          headers:
+            Set-Cookie: { schema: { type: string }, description: 'token=<JWT>; HttpOnly; SameSite=Lax' }
+          content: { application/json: { schema: { $ref: '#/components/schemas/SesionResponse' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /auth/register:
+    post:
+      tags: [Autenticación]
+      summary: Registrar una cuenta nueva (siempre con rol USUARIO)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistroRequest' }
+      responses:
+        '201':
+          description: Cuenta creada y sesión iniciada
+          content: { application/json: { schema: { $ref: '#/components/schemas/SesionResponse' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /auth/logout:
+    post:
+      tags: [Autenticación]
+      summary: Cerrar sesión (borra la cookie)
+      responses:
+        '200': { description: Sesión cerrada }
+
+  /auth/me:
+    get:
+      tags: [Autenticación]
+      summary: Perfil de la sesión actual
+      description: Con `AUTH_ENABLED=false` responde `authEnabled:false` y un usuario ADMIN de modo abierto.
+      security: [ { cookieAuth: [] }, { bearerAuth: [] } ]
+      responses:
+        '200': { description: Sesión válida, content: { application/json: { schema: { $ref: '#/components/schemas/SesionResponse' } } } }
+        '401': { $ref: '#/components/responses/Error' }
 
   /categorias:
     get:
@@ -451,6 +510,10 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
 
 components:
+  securitySchemes:
+    cookieAuth: { type: apiKey, in: cookie, name: token }
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
   parameters:
     id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
     categoria_id: { name: categoria_id, in: query, schema: { type: integer, minimum: 1 } }
@@ -474,6 +537,38 @@ components:
                   data: { oneOf: [ { type: array, items: { type: object } }, { type: object } ] }
 
   schemas:
+    LoginRequest:
+      type: object
+      required: [correo, password]
+      properties:
+        correo: { type: string, format: email }
+        password: { type: string }
+    RegistroRequest:
+      type: object
+      required: [nombre, correo, area, password]
+      properties:
+        nombre: { type: string, minLength: 3, maxLength: 120 }
+        correo: { type: string, format: email }
+        area: { type: string, minLength: 2, maxLength: 80 }
+        password: { type: string, minLength: 6, maxLength: 72 }
+    UsuarioSesion:
+      type: object
+      properties:
+        id: { type: integer }
+        nombre: { type: string }
+        correo: { type: string }
+        area: { type: string }
+        rol: { type: string, enum: [ADMIN, USUARIO] }
+    SesionResponse:
+      allOf:
+        - $ref: '#/components/schemas/Ok'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                authEnabled: { type: boolean }
+                usuario: { $ref: '#/components/schemas/UsuarioSesion' }
     Ok:
       type: object
       properties:
