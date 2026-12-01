@@ -106,6 +106,14 @@ export const validarCrearIncidente = [
     .withMessage(`Estado inválido; permitidos: ${ESTADOS_INCIDENTE_VALIDOS.join(', ')}`),
 ];
 
+const comentarioOpcional = body('comentario')
+  .optional({ values: 'null' })
+  .isString()
+  .withMessage('El comentario debe ser texto')
+  .trim()
+  .isLength({ max: 1000 })
+  .withMessage('El comentario acepta hasta 1000 caracteres');
+
 export const validarEstadoIncidente = [
   ...validarIdIncidente,
   body('estado')
@@ -114,4 +122,69 @@ export const validarEstadoIncidente = [
     .trim()
     .isIn(ESTADOS_INCIDENTE_VALIDOS)
     .withMessage(`Estado inválido; permitidos: ${ESTADOS_INCIDENTE_VALIDOS.join(', ')}`),
+  comentarioOpcional,
 ];
+
+const CAMPOS_EDITABLES = ['titulo', 'descripcion', 'categoria_id', 'prioridad'];
+
+export const validarActualizarIncidente = [
+  ...validarIdIncidente,
+  body().custom((cuerpo) => {
+    if (!cuerpo || !CAMPOS_EDITABLES.some((campo) => cuerpo[campo] !== undefined)) {
+      throw new Error(`Envía al menos un campo editable: ${CAMPOS_EDITABLES.join(', ')}`);
+    }
+    return true;
+  }),
+  body('titulo')
+    .optional()
+    .isString()
+    .withMessage('El título debe ser texto')
+    .trim()
+    .isLength({ min: 5, max: 180 })
+    .withMessage('El título debe tener entre 5 y 180 caracteres'),
+  body('descripcion')
+    .optional()
+    .isString()
+    .withMessage('La descripción debe ser texto')
+    .trim()
+    .isLength({ min: 1, max: 5000 })
+    .withMessage('La descripción no puede estar vacía y acepta hasta 5000 caracteres'),
+  body('categoria_id')
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage('categoria_id debe ser un entero positivo')
+    .toInt(),
+  body('prioridad')
+    .optional()
+    .isString()
+    .trim()
+    .isIn(PRIORIDADES_VALIDAS)
+    .withMessage(`Prioridad inválida; permitidas: ${PRIORIDADES_VALIDAS.join(', ')}`),
+];
+
+export const validarComentario = [
+  ...validarIdIncidente,
+  body('comentario')
+    .isString()
+    .withMessage('El comentario es obligatorio')
+    .trim()
+    .isLength({ min: 1, max: 1000 })
+    .withMessage('El comentario no puede estar vacío y acepta hasta 1000 caracteres'),
+];
+
+const categoriaQuery = query('categoria_id')
+  .optional({ values: 'falsy' })
+  .isInt({ min: 1 })
+  .withMessage('categoria_id debe ser un entero positivo')
+  .toInt();
+
+export const validarTablero = [
+  categoriaQuery,
+  query('prioridad')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isIn(PRIORIDADES_VALIDAS)
+    .withMessage(`prioridad inválida; valores permitidos: ${PRIORIDADES_VALIDAS.join(', ')}`),
+];
+
+export const validarRadar = [categoriaQuery];
