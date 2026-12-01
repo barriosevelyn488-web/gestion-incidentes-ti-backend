@@ -1,0 +1,21 @@
+meta {
+  name: Editar_Ticket
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/incidentes/{{ticketId}}
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "prioridad": "Alta"
+}
+}
+
+docs {
+  El dueño puede editar mientras el ticket está Abierto. Registra el evento EDITADO.
+}

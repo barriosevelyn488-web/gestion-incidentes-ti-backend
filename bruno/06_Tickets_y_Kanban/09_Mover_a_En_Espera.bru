@@ -1,0 +1,22 @@
+meta {
+  name: Mover_a_En_Espera
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/incidentes/{{ticketId}}/estado
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "estado": "En espera",
+  "comentario": "Esperando al proveedor de internet"
+}
+}
+
+docs {
+  Movimiento de tarjeta en el Kanban.
+}

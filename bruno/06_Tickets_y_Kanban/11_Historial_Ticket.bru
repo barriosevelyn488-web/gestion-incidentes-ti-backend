@@ -1,0 +1,15 @@
+meta {
+  name: Historial_Ticket
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/incidentes/{{ticketId}}/eventos
+  body: none
+  auth: none
+}
+
+docs {
+  CREADO, EDITADO, ESTADO (x2) y COMENTARIO, en orden.
+}

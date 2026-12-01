@@ -1,0 +1,21 @@
+meta {
+  name: Transicion_Invalida_422
+  type: http
+  seq: 12
+}
+
+patch {
+  url: {{baseUrl}}/incidentes/{{ticketId}}/estado
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "estado": "Abierto"
+}
+}
+
+docs {
+  Esperado 422 INVALID_TRANSITION: el admin no puede devolver un ticket a Abierto.
+}

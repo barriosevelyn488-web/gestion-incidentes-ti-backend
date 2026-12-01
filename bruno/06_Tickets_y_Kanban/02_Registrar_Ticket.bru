@@ -1,0 +1,28 @@
+meta {
+  name: Registrar_Ticket
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/incidentes
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "titulo": "Sin internet en el piso 3",
+  "descripcion": "Ningún equipo del piso 3 tiene acceso a internet desde las 8:00. La red local sí responde.",
+  "categoria_id": 1,
+  "prioridad": "Crítica"
+}
+}
+
+script:post-response {
+  bru.setVar("ticketId", res.body.data.id);
+}
+
+docs {
+  Crea el ticket (estado Abierto) y guarda su id en ticketId. Después el frontend llama a POST /incidentes/{id}/asistencia para la respuesta de n8n.
+}
