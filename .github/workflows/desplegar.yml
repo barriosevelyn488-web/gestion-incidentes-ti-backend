@@ -1,0 +1,31 @@
+name: Desplegar en el servidor
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desplegar-gestion-incidentes-ti-api
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    runs-on: [self-hosted, gestion-incidentes-ti-backend]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Copiar el codigo al servidor
+        run: |
+          destino="$HOME/gestion-incidentes-ti/gestion-incidentes-ti-backend"
+          mkdir -p "$destino"
+          rsync -a --delete \
+            --exclude='.git' --exclude='.github' \
+            --exclude='node_modules' --exclude='.env' \
+            ./ "$destino/"
+
+      - name: Desplegar
+        run: $HOME/gestion-incidentes-ti/desplegar.sh api
