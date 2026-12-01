@@ -6,7 +6,10 @@ export class BaseModel {
     this.db = Database.getInstance();
   }
 
-  async query(sql, params = []) {
+  async query(sql, params = [], conexion = null) {
+    if (conexion) {
+      return conexion.query(sql, params);
+    }
     return this.db.query(sql, params);
   }
 

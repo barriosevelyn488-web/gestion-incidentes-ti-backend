@@ -2,7 +2,16 @@
 import { AppError } from './AppError.js';
 
 export const PRIORIDADES_VALIDAS = ['Baja', 'Media', 'Alta', 'Crítica'];
-export const ESTADOS_INCIDENTE_VALIDOS = ['Abierto', 'En proceso', 'Resuelto', 'Cerrado'];
+export const ESTADOS_INCIDENTE_VALIDOS = [
+  'Abierto',
+  'En revisión',
+  'En proceso',
+  'En espera',
+  'Resuelto',
+  'Cerrado',
+];
+export const ESTADOS_RESUELTOS = ['Resuelto', 'Cerrado'];
+export const ESTADOS_TABLERO = ['En revisión', 'En proceso', 'En espera', 'Resuelto', 'Cerrado'];
 const REGEX_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export function esFechaRealValida(texto) {
