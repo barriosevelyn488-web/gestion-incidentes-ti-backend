@@ -7,21 +7,23 @@ Consola web de mesa de ayuda (soporte TI) para registrar incidentes, analizar su
 
 ## En línea
 
+Desplegado en el servidor propio del equipo (Cloudflare + Tailscale). Cada fusión a `main` se publica sola con un runner de GitHub Actions.
+
 | Qué | Link |
 |---|---|
-| Aplicación (frontend) | https://gestion-incidentes-ti-frontend.vercel.app |
-| API (backend) | https://gestion-incidentes-ti-backend.vercel.app/api |
-| Salud del API y de la base | https://gestion-incidentes-ti-backend.vercel.app/api/health |
-| Swagger UI | https://gestion-incidentes-ti-backend.vercel.app/api/docs |
+| **Aplicación** | https://incidentes-ti.pamcing.me |
+| API (backend) | https://incidentes-ti.pamcing.me/api |
+| Salud del API y de la base | https://incidentes-ti.pamcing.me/api/health |
+| Swagger UI | https://incidentes-ti.pamcing.me/api/docs/ |
 
-**Cuentas de demostración** (clave de ambas: `Soporte2026!`):
+**Cuentas de demostración.** Las contraseñas se entregan al docente de forma privada y no se publican en el repositorio.
 
 | Rol | Correo | Qué puede hacer |
 |---|---|---|
 | ADMIN (Soporte TI) | `ana.lopez@empresa.test` | Radar de todos los tickets, tablero kanban (En revisión · Demorado · Resuelto), comentarios de soporte, gestión de usuarios, base de conocimiento, reindexar y analítica |
 | USUARIO (Contabilidad) | `diana.morales@empresa.test` | Registrar tickets, ver su radar, enviarlos a soporte, editarlos o borrarlos, chat con el asistente RAG, historial de asistencias y analítica de solo lectura |
 
-> El asistente en producción necesita que la PC que corre n8n tenga Docker y ngrok encendidos (ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)). Si n8n no responde, la consulta queda guardada con estado `Error` y el resto de la aplicación sigue funcionando.
+> n8n y Qdrant corren en el mismo servidor, junto con el backend y la base de datos (ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)). Si n8n no responde, la consulta queda guardada con estado `Error` y el resto de la aplicación sigue funcionando.
 
 ---
 
