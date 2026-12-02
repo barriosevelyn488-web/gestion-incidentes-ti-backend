@@ -48,11 +48,8 @@ export class AsistenciaService extends BaseService {
     try {
       respuestaN8n = await this.n8nClient.syncArticulos(lote);
     } catch (error) {
-      throw this.crearError(
-        502,
-        'UPSTREAM_ERROR',
-        `No fue posible completar la reindexación con n8n: ${error.message}`
-      );
+      console.error('Reindexación con n8n fallida:', error.message);
+      throw this.crearError(502, 'UPSTREAM_ERROR', 'No fue posible completar la reindexación con n8n. Revisa los registros del servidor.');
     }
 
     if (!respuestaN8n || respuestaN8n.ok === false) {

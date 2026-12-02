@@ -2,6 +2,17 @@
 
 Todos los cambios notables del proyecto se documentan en este archivo siguiendo [Semantic Versioning](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Agregado
+- **Asistente del avatar:** `POST /api/asistente/pregunta` (pregunta libre sin incidente), moderación amable de saludos, agradecimientos y solicitudes inapropiadas, y catálogo de 80 guías (`database/07_articulos_catalogo.sql`, [docs/CATALOGO_INCIDENTES.md](docs/CATALOGO_INCIDENTES.md)).
+- **Reindexado por lotes** (`RAG_LOTE_REINDEXADO`, `RAG_PAUSA_REINDEXADO_MS`) para respetar el límite de embeddings de Gemini.
+- **Despliegue en servidor propio:** Docker Compose, Caddy, runners de GitHub, Cloudflare y Tailscale (carpeta `despliegue/`, [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)).
+
+### Cambiado
+- El prompt del flujo 2 responde solo con la base de conocimiento de la empresa y rechaza lo ajeno o dañino.
+- Tras la revisión de QA y seguridad: el USUARIO siempre crea tickets `Abierto`, `/api/usuarios` solo para ADMIN, el registro abierto queda cerrado salvo `REGISTRO_PUBLICO=true`, límite de 2 MB en el cuerpo (413) y filtros repetidos rechazados (400).
+
 ## [0.2.0] - 2026-11-29
 
 ### Agregado (Evelyn)

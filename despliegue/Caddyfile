@@ -1,0 +1,46 @@
+{
+	auto_https off
+}
+
+:80 {
+	encode zstd gzip
+	root * /srv
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	@documentacion path /api/docs /api/docs/*
+	@resto not path /api/docs /api/docs/*
+
+	header @resto Content-Security-Policy "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+	# Swagger carga sus archivos desde unpkg y usa un script en la pagina.
+	header @documentacion Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://unpkg.com; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'"
+
+	# Cloudflare entrega la IP real en CF-Connecting-IP; sin esto el limite de peticiones
+	# de la API cuenta a todos los visitantes como una sola IP (la del tunel).
+	request_body {
+		max_size 2MB
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000 {
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+		}
+	}
+
+	handle {
+		@estaticos path / *.html *.css *.js *.json
+		header @estaticos Cache-Control "no-cache"
+		file_server
+	}
+
+	handle_errors {
+		header Content-Type "text/html; charset=utf-8"
+		respond `<!doctype html><html lang="es"><meta charset="utf-8"><title>{err.status_code} · Incidentes TI</title><body style="font-family:system-ui;text-align:center;padding:4rem"><h1>{err.status_code}</h1><p>No se encontro lo que buscas.</p><p><a href="/">Volver al inicio</a></p></body></html>` {err.status_code}
+	}
+}
