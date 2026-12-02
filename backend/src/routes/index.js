@@ -27,8 +27,9 @@ if (incidentesMod.default) apiRouter.use('/incidentes', incidentesMod.default);
 if (asistenciaMod.default) apiRouter.use('/', asistenciaMod.default);
 if (historialMod.default) apiRouter.use('/', historialMod.default);
 if (articulosMod.default) apiRouter.use('/articulos', requireAuth, requireAdmin, articulosMod.default);
-if (analiticaMod.default) apiRouter.use('/analitica', requireAuth, requireAdmin, analiticaMod.default);
-if (tendenciasMod.default) apiRouter.use('/analitica', requireAuth, requireAdmin, tendenciasMod.default);
+// Analítica en solo lectura para cualquier sesión: la pestaña "Análisis" del usuario muestra totales globales.
+if (analiticaMod.default) apiRouter.use('/analitica', requireAuth, analiticaMod.default);
+if (tendenciasMod.default) apiRouter.use('/analitica', requireAuth, tendenciasMod.default);
 if (adminMod.default) apiRouter.use('/admin', requireAuth, requireAdmin, adminMod.default);
 
 export default apiRouter;

@@ -76,6 +76,10 @@ export class UsuarioModel extends BaseModel {
     return rows[0] ? this.aJsonAdmin(rows[0]) : null;
   }
 
+  async eliminar(id) {
+    await this.query('DELETE FROM usuarios WHERE id = ?', [id]);
+  }
+
   /** Edita solo los campos presentes: nombre, area, rol, activo, passwordHash. */
   async actualizar(id, campos) {
     const columnas = {

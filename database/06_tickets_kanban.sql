@@ -1,7 +1,7 @@
 -- Autora: Evelyn Barrios
 -- Migración 06 · Tickets, Kanban y gestión de usuarios
 -- Ver docs/DISENO_TICKETS_KANBAN.md. Se ejecuta una sola vez, después de 05_auth_roles.sql.
--- Solo agrega estados: Abierto, En proceso, Resuelto y Cerrado se conservan.
+-- Solo agrega estados (En revisión, Demorado): Abierto, En proceso, Resuelto y Cerrado se conservan.
 
 USE gestion_incidentes_ti;
 
@@ -9,15 +9,23 @@ USE gestion_incidentes_ti;
 ALTER TABLE incidentes DROP CHECK chk_incidentes_resolucion;
 
 ALTER TABLE incidentes
-  MODIFY estado ENUM('Abierto', 'En revisión', 'En proceso', 'En espera', 'Resuelto', 'Cerrado')
+  MODIFY estado ENUM('Abierto', 'En revisión', 'En proceso', 'Demorado', 'Resuelto', 'Cerrado')
     NOT NULL DEFAULT 'Abierto';
 
 ALTER TABLE incidentes
   ADD CONSTRAINT chk_incidentes_resolucion CHECK (
     (estado IN ('Resuelto', 'Cerrado') AND fecha_resolucion IS NOT NULL AND fecha_resolucion >= fecha_creacion)
     OR
-    (estado IN ('Abierto', 'En revisión', 'En proceso', 'En espera') AND fecha_resolucion IS NULL)
+    (estado IN ('Abierto', 'En revisión', 'En proceso', 'Demorado') AND fecha_resolucion IS NULL)
   );
+
+-- Momento en que el usuario envió el ticket a soporte. NULL = "Sin enviar".
+-- El Kanban del admin solo muestra tickets con este valor; la semilla histórica queda fuera.
+ALTER TABLE incidentes
+  ADD COLUMN enviado_soporte_en DATETIME NULL DEFAULT NULL AFTER fecha_resolucion,
+  ADD CONSTRAINT chk_incidentes_envio CHECK (enviado_soporte_en IS NULL OR enviado_soporte_en >= fecha_creacion);
+
+CREATE INDEX idx_inc_envio_estado ON incidentes (enviado_soporte_en, estado);
 
 -- 2. Usuarios activos / desactivados por el admin
 ALTER TABLE usuarios

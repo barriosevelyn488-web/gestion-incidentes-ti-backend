@@ -34,6 +34,15 @@ export class UsuariosController extends BaseController {
       this.handleError(next, error);
     }
   };
+
+  deleteUsuario = async (req, res, next) => {
+    try {
+      const resultado = await this.usuariosService.eliminar(req.params.id, req.user);
+      return this.sendSuccess(res, resultado);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
 }
 
 export const usuariosController = new UsuariosController();

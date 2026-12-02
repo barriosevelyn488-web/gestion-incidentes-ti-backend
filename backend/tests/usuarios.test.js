@@ -33,6 +33,10 @@ function armarServicio(existentes = {}) {
       registro.actualizaciones.push({ id, campos });
       usuarios[id] = { ...usuarios[id], ...campos };
     },
+    eliminar: async (id) => {
+      registro.eliminados = [...(registro.eliminados || []), id];
+      delete usuarios[id];
+    },
   };
   return { servicio: new UsuariosService(usuarioModel), registro };
 }
@@ -92,6 +96,32 @@ describe('UsuariosService (admin)', () => {
     const { servicio } = armarServicio();
     const res = await servicio.actualizar(1, { nombre: 'Ana L.', area: 'Soporte' }, ADMIN);
     assert.equal(res.nombre, 'Ana L.');
+  });
+
+  it('eliminar borra un usuario sin tickets', async () => {
+    const { servicio, registro } = armarServicio({
+      12: { id: 12, nombre: 'Diego Morales', rol: 'USUARIO', activo: false, total_incidentes: 0 },
+    });
+    assert.deepEqual(await servicio.eliminar(12, ADMIN), { id: 12, eliminado: true });
+    assert.deepEqual(registro.eliminados, [12]);
+  });
+
+  it('eliminar un usuario con tickets responde 409 y pide desactivarlo', async () => {
+    const { servicio } = armarServicio({
+      13: { id: 13, nombre: 'Luis Pérez', rol: 'USUARIO', activo: true, total_incidentes: 2 },
+    });
+    await assert.rejects(
+      () => servicio.eliminar(13, ADMIN),
+      (err) => err.status === 409 && /desactívalo/.test(err.message)
+    );
+  });
+
+  it('un admin no puede eliminarse a sí mismo (422 SELF_LOCKOUT)', async () => {
+    const { servicio } = armarServicio();
+    await assert.rejects(
+      () => servicio.eliminar(1, ADMIN),
+      (err) => err.status === 422 && err.code === 'SELF_LOCKOUT'
+    );
   });
 
   it('actualizar un usuario inexistente responde 404 NOT_FOUND', async () => {

@@ -1,5 +1,13 @@
 // Autora: Evelyn Barrios
-import { body, param } from 'express-validator';
+import { body, param, query } from 'express-validator';
+
+export const validarListadoHistorial = [
+  query('limit')
+    .optional({ values: 'falsy' })
+    .isInt({ min: 1, max: 100 })
+    .withMessage('limit debe estar entre 1 y 100')
+    .toInt(),
+];
 
 export const validarIdParam = [
   param('id')

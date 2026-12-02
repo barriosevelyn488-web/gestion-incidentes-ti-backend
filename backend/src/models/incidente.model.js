@@ -14,6 +14,7 @@ const SELECT_INCIDENTE = `
     i.estado,
     i.fecha_creacion,
     i.fecha_resolucion,
+    i.enviado_soporte_en,
     i.usuario_id,
     u.nombre AS usuario_nombre,
     u.area AS usuario_area
@@ -71,22 +72,7 @@ export class IncidenteModel extends BaseModel {
     const total = Number(conteoRows[0]?.total || 0);
 
     const sql = `
-      SELECT
-        i.id,
-        i.titulo,
-        i.descripcion,
-        i.categoria_id,
-        c.nombre AS categoria_nombre,
-        i.prioridad,
-        i.estado,
-        i.fecha_creacion,
-        i.fecha_resolucion,
-        i.usuario_id,
-        u.nombre AS usuario_nombre,
-        u.area AS usuario_area
-      FROM incidentes i
-      JOIN categorias c ON i.categoria_id = c.id
-      JOIN usuarios u ON i.usuario_id = u.id
+      ${SELECT_INCIDENTE}
       ${whereSql}
       ORDER BY i.fecha_creacion DESC, i.id DESC
       LIMIT ? OFFSET ?
@@ -100,26 +86,7 @@ export class IncidenteModel extends BaseModel {
   }
 
   async buscarPorId(id) {
-    const sql = `
-      SELECT
-        i.id,
-        i.titulo,
-        i.descripcion,
-        i.categoria_id,
-        c.nombre AS categoria_nombre,
-        i.prioridad,
-        i.estado,
-        i.fecha_creacion,
-        i.fecha_resolucion,
-        i.usuario_id,
-        u.nombre AS usuario_nombre,
-        u.area AS usuario_area
-      FROM incidentes i
-      JOIN categorias c ON i.categoria_id = c.id
-      JOIN usuarios u ON i.usuario_id = u.id
-      WHERE i.id = ?
-      LIMIT 1
-    `;
+    const sql = `${SELECT_INCIDENTE} WHERE i.id = ? LIMIT 1`;
     const [rows] = await this.query(sql, [id]);
     return rows[0] ? new Incidente(rows[0]).toJSON() : null;
   }
@@ -158,6 +125,15 @@ export class IncidenteModel extends BaseModel {
     await this.query(sql, [nuevoEstado, id], conexion);
   }
 
+  /** Marca el envío a soporte (conserva la primera fecha si ya existía). */
+  async marcarEnviadoSoporte(id, conexion = null) {
+    await this.query(
+      'UPDATE incidentes SET enviado_soporte_en = IFNULL(enviado_soporte_en, NOW()) WHERE id = ?',
+      [id],
+      conexion
+    );
+  }
+
   /** Edita solo los campos presentes: titulo, descripcion, categoriaId, prioridad. */
   async actualizar(id, campos) {
     const columnas = {
@@ -184,40 +160,26 @@ export class IncidenteModel extends BaseModel {
   }
 
   /**
-   * Tickets del Kanban (estados de soporte). Cerrado trae solo los 20 más recientes.
-   * Devuelve { items, totales } donde totales cuenta todos los tickets por estado.
+   * Tickets del Kanban: solo los enviados a soporte y en las columnas del tablero.
+   * Devuelve { items, totales } con el conteo por estado.
    */
-  async listarTablero(filtros = {}) {
+  async listarTablero(filtros = {}, estados = []) {
     const { whereSql, params } = this.armarFiltros(filtros);
-    const unir = (condicion) => (whereSql ? `${whereSql} AND ${condicion}` : `WHERE ${condicion}`);
-    const orden = "FIELD(i.prioridad, 'Crítica', 'Alta', 'Media', 'Baja'), i.fecha_creacion ASC, i.id ASC";
+    const marcadores = estados.map(() => '?').join(', ');
+    const condicion = `i.enviado_soporte_en IS NOT NULL AND i.estado IN (${marcadores})`;
+    const where = whereSql ? `${whereSql} AND ${condicion}` : `WHERE ${condicion}`;
 
-    const [activos] = await this.query(
-      `${SELECT_INCIDENTE} ${unir("i.estado IN ('En revisión', 'En proceso', 'En espera', 'Resuelto')")}
-       ORDER BY ${orden}`,
-      params
-    );
-    const [cerrados] = await this.query(
-      `${SELECT_INCIDENTE} ${unir("i.estado = 'Cerrado'")}
-       ORDER BY i.fecha_resolucion DESC, i.id DESC
-       LIMIT 20`,
-      params
-    );
-    const [conteos] = await this.query(
-      `SELECT i.estado, COUNT(*) AS total FROM incidentes i
-       ${unir("i.estado <> 'Abierto'")}
-       GROUP BY i.estado`,
-      params
+    const [rows] = await this.query(
+      `${SELECT_INCIDENTE} ${where}
+       ORDER BY FIELD(i.prioridad, 'Crítica', 'Alta', 'Media', 'Baja'), i.enviado_soporte_en ASC, i.id ASC`,
+      [...params, ...estados]
     );
 
     const totales = {};
-    for (const fila of conteos) {
-      totales[fila.estado] = Number(fila.total);
+    for (const row of rows) {
+      totales[row.estado] = (totales[row.estado] || 0) + 1;
     }
-    return {
-      items: [...activos, ...cerrados].map((row) => new Incidente(row).toJSON()),
-      totales,
-    };
+    return { items: rows.map((row) => new Incidente(row).toJSON()), totales };
   }
 
   /** Tickets activos (no resueltos ni cerrados) con las horas que llevan abiertos. */

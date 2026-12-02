@@ -60,6 +60,30 @@ export class UsuariosService extends BaseService {
     await this.usuarioModel.actualizar(usuarioId, campos);
     return this.usuarioModel.buscarAdminPorId(usuarioId);
   }
+
+  /**
+   * Borra un usuario sin tickets. Si tiene tickets, la llave foránea lo impide:
+   * se responde 409 para que el admin lo desactive en su lugar.
+   */
+  async eliminar(id, usuarioActual = null) {
+    const usuarioId = Number(id);
+    const existente = await this.usuarioModel.buscarAdminPorId(usuarioId);
+    if (!existente) {
+      throw this.crearError(404, 'NOT_FOUND', `No existe un usuario con id ${usuarioId}`);
+    }
+    if (Number(usuarioActual?.id) === usuarioId) {
+      throw this.crearError(422, 'SELF_LOCKOUT', 'No puedes eliminar tu propia cuenta');
+    }
+    if (existente.total_incidentes > 0) {
+      throw this.crearError(
+        409,
+        'CONFLICT',
+        `El usuario tiene ${existente.total_incidentes} ticket(s); desactívalo en lugar de eliminarlo`
+      );
+    }
+    await this.usuarioModel.eliminar(usuarioId);
+    return { id: usuarioId, eliminado: true };
+  }
 }
 
 export const usuariosService = new UsuariosService();
