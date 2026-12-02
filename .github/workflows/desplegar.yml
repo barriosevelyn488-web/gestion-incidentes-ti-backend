@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   desplegar:
+    if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, gestion-incidentes-ti-backend]
     steps:
       - uses: actions/checkout@v5
