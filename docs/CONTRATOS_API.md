@@ -60,7 +60,7 @@
 | GET | `/categorias` | `data: [{ id, nombre, descripcion }]` |
 | GET | `/usuarios` | `data: [{ id, nombre, correo, area }]` |
 
-Constantes que el frontend puede tener fijas: prioridades `["Baja","Media","Alta","Crítica"]`, estados `["Abierto","En revisión","En proceso","En espera","Resuelto","Cerrado"]` (migración `06_tickets_kanban.sql`).
+Constantes que el frontend puede tener fijas: prioridades `["Baja","Media","Alta","Crítica"]`, estados `["Abierto","En revisión","En proceso","Demorado","Resuelto","Cerrado"]` (migración `06_tickets_kanban.sql`).
 
 ## 2. RF01 · Incidentes (Evelyn)
 
@@ -82,52 +82,62 @@ Reglas: `titulo` 5–180 caracteres (trim); `descripcion` obligatoria, no solo e
 
 ### PATCH `/incidentes/:id/estado` (dueño o admin)
 ```json
-{ "estado": "En revisión", "comentario": "La respuesta del asistente no lo resolvió" }
+{ "estado": "En revisión", "comentario": "Opcional, hasta 1000 caracteres" }
 ```
-`comentario` es opcional (≤ 1000). Reglas por rol (`backend/src/utils/transiciones.js`):
+Reglas por rol (`backend/src/utils/transiciones.js`):
 
 | Rol | Desde | Hacia |
 |---|---|---|
-| USUARIO dueño | `Abierto` | `En revisión` (enviar a soporte) · `Resuelto` (me sirvió) |
-| USUARIO dueño | `Resuelto` | `Cerrado` (confirmar) · `En revisión` (no se resolvió) |
-| ADMIN | cualquiera | cualquiera excepto `Abierto` (Kanban) |
+| USUARIO dueño | `Abierto` | `En revisión` (enviar a soporte; es su único cambio de estado) |
+| ADMIN | cualquiera | `En revisión`, `Demorado` o `Resuelto` (excepto el actual) |
 
-`Resuelto`/`Cerrado` → `fecha_resolucion = NOW()` (si ya tenía, se conserva). Estados no resueltos → `fecha_resolucion = NULL`. Mismo estado → **409** `CONFLICT`; transición no permitida → **422** `INVALID_TRANSITION` (`details[0].message` lista los permitidos); ticket ajeno → **403**. Cambio y evento del historial se guardan en una transacción. → 200 `data: incidente`.
+Entrar a una de esas tres columnas fija `enviado_soporte_en`. `Resuelto` → `fecha_resolucion = NOW()`; volver a `En revisión`/`Demorado` → `NULL`. Mismo estado → **409** `CONFLICT`; transición no permitida → **422** `INVALID_TRANSITION` (`details[0].message` lista los permitidos); ticket ajeno → **403**. → 200 `data: incidente`.
 
-## 2.1 Tickets, Kanban y radar (Evelyn)
+Todo incidente trae además `enviado_soporte` (booleano) y `enviado_soporte_en` (fecha o `null`). En la vista del usuario: `Abierto` sin enviar = **Sin enviar**; la semilla histórica `En proceso` se lee como En revisión y `Cerrado` como Resuelto.
+
+## 2.1 Tickets, Kanban, radar e historial (Evelyn)
 
 | Método | Ruta | Quién | Body / query | Respuesta |
 |---|---|---|---|---|
-| PUT | `/incidentes/:id` | dueño (solo `Abierto`) · admin | al menos uno de `titulo`, `descripcion`, `categoria_id`, `prioridad` | 200 `data: incidente` · 409 si el dueño edita fuera de `Abierto` |
-| DELETE | `/incidentes/:id` | dueño (solo `Abierto`) · admin | — | 200 `data: { id, eliminado: true }` |
+| PUT | `/incidentes/:id` | dueño · admin (cualquier estado) | al menos uno de `titulo`, `descripcion`, `categoria_id`, `prioridad` | 200 `data: incidente` |
+| DELETE | `/incidentes/:id` | dueño · admin | — | 200 `data: { id, eliminado: true }` |
 | GET | `/incidentes/:id/eventos` | dueño · admin | — | 200 `data: [evento]` (antiguo → reciente) |
 | POST | `/incidentes/:id/comentarios` | dueño · admin | `{ comentario }` (1–1000) | 201 `data: evento` |
-| GET | `/incidentes/tablero` | todos (USUARIO: los suyos) | `categoria_id?`, `prioridad?` | 200 `data: { columnas: [{ estado, total, items:[incidente] }] }` |
+| GET | `/incidentes/tablero` | todos (USUARIO: los suyos) | `categoria_id?`, `prioridad?` | 200 `data: { resumen, columnas }` |
 | GET | `/incidentes/radar` | todos (USUARIO: los suyos) | `categoria_id?` | 200 `data: { total, items:[incidente + horas_abierto], resumen }` |
+| GET | `/consultas` | todos (USUARIO: las suyas) | `limit?` (50, máx 100) | 200 `data: [{ consulta_id, incidente:{id,titulo}, pregunta, fecha_consulta, estado, respuesta_id, puntuacion }]` |
+
+Tablero (solo tickets enviados a soporte):
+```json
+{ "resumen": { "enviados_soporte": 9, "en_revision": 3, "demorados": 3, "resueltos": 3, "porcentaje_resueltos": 33 },
+  "columnas": [ { "estado": "En revisión", "total": 3, "items": [ /* incidentes */ ] },
+                { "estado": "Demorado", "total": 3, "items": [] }, { "estado": "Resuelto", "total": 3, "items": [] } ] }
+```
+Dentro de cada columna: prioridad (Crítica primero) y fecha de envío.
 
 Evento del historial:
 ```json
 { "id": 12, "incidente_id": 151, "tipo": "ESTADO", "estado_anterior": "Abierto", "estado_nuevo": "En revisión",
-  "comentario": "La respuesta del asistente no lo resolvió", "fecha": "2026-12-01T08:20:00",
-  "usuario": { "id": 3, "nombre": "Diana Morales", "rol": "USUARIO" } }
+  "comentario": null, "fecha": "2026-12-01T08:20:00", "usuario": { "id": 3, "nombre": "Diana Morales", "rol": "USUARIO" } }
 ```
-`tipo` ∈ `CREADO`, `EDITADO`, `ESTADO`, `COMENTARIO`. En modo abierto (`AUTH_ENABLED=false`) `usuario` es `null`.
+`tipo` ∈ `CREADO`, `EDITADO`, `ESTADO`, `COMENTARIO`.
 
-Tablero: columnas fijas y en orden `En revisión`, `En proceso`, `En espera`, `Resuelto`, `Cerrado`; dentro de cada una, prioridad (Crítica primero) y antigüedad. `Cerrado` trae los 20 más recientes; `total` cuenta todos.
+Radar: tickets no resueltos; `resumen = { por_prioridad: { "Crítica": 2, "Alta": 0, "Media": 0, "Baja": 1 }, por_categoria: [{ nombre, total }] }`.
 
-Radar: solo tickets no resueltos; `resumen = { por_prioridad: { "Crítica": 2, "Alta": 0, "Media": 0, "Baja": 1 }, por_categoria: [{ nombre, total }] }`.
-
-**Flujo del frontend al registrar:** `POST /incidentes` → con el `id` devuelto, `POST /incidentes/:id/asistencia` para que n8n responda en el chat → el usuario elige "Me sirvió" (`Resuelto`) o "Enviar a soporte" (`En revisión`).
+**Flujo del frontend al registrar:** `POST /incidentes` → con el `id`, `POST /incidentes/:id/asistencia` (orientación de n8n en el chat) → el usuario decide "Enviar a soporte".
 
 ## 2.2 Admin · usuarios (solo ADMIN)
 
 | Método | Ruta | Body / query | Respuesta |
 |---|---|---|---|
-| GET | `/admin/usuarios` | `q?` (nombre, correo o área), `rol?`, `activo?` (`true`/`false`) | 200 `data: [{ id, nombre, correo, area, rol, activo, total_incidentes }]` |
+| GET | `/admin/usuarios` | `q?`, `rol?`, `activo?` | 200 `data: [{ id, nombre, correo, area, rol, activo, total_incidentes }]` |
 | POST | `/admin/usuarios` | `{ nombre, correo, area, password, rol?="USUARIO" }` | 201 · 409 correo repetido |
 | PATCH | `/admin/usuarios/:id` | al menos uno de `nombre`, `area`, `rol`, `activo`, `password` | 200 · 404 · 422 `SELF_LOCKOUT` |
+| DELETE | `/admin/usuarios/:id` | — | 200 `{ id, eliminado }` · 409 si tiene tickets (desactivarlo) · 422 `SELF_LOCKOUT` |
 
-Un admin no puede desactivarse ni quitarse el rol a sí mismo. `POST /auth/login` de una cuenta con `activo = 0` y clave correcta → **403** `ACCOUNT_DISABLED`; el token ya emitido sigue válido hasta que expira (8 h).
+Roles: `ADMIN` y `USUARIO`. Login de una cuenta con `activo = 0` → **403** `ACCOUNT_DISABLED`.
+
+**Analítica (`/analitica/*`)**: solo lectura para cualquier sesión (la pestaña Análisis del usuario muestra totales globales). `/articulos` y `/articulos/reindexar` siguen siendo solo ADMIN.
 
 ## 3. RF02 · Base de conocimiento (Majo)
 

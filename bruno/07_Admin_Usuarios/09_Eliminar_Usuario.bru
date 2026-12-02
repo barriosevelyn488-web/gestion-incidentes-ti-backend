@@ -1,0 +1,15 @@
+meta {
+  name: Eliminar_Usuario
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/admin/usuarios/{{usuarioNuevoId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Se puede porque el usuario de prueba no tiene tickets (si tuviera, 409: desactivarlo).
+}

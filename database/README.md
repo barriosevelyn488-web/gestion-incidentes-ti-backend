@@ -7,7 +7,7 @@
 | `03_seed_articulos.sql` | Majo | 25 artículos técnicos |
 | `04_seed_incidentes.sql` | Majo | ≥ 150 incidentes coherentes (ver docs/DATOS_SEMILLA.md) |
 | `05_auth_roles.sql` | Evelyn | `password_hash` y `rol` en usuarios; cuentas demo |
-| `06_tickets_kanban.sql` | Evelyn | Estados `En revisión` y `En espera`, `usuarios.activo` y tabla `incidente_eventos` (ver docs/DISENO_TICKETS_KANBAN.md) |
+| `06_tickets_kanban.sql` | Evelyn | Estados `En revisión` y `Demorado`, `incidentes.enviado_soporte_en`, `usuarios.activo` y tabla `incidente_eventos` (ver docs/DISENO_TICKETS_KANBAN.md) |
 | `analitica/ind1..ind7_*.sql` | Evelyn (1,2,4,7) · Majo (3,5,6) | Consultas de los 7 indicadores |
 | `verificacion/conteos.sql` | Majo | Conteos y validación de coherencia |
 
