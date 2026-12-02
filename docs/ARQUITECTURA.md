@@ -4,15 +4,15 @@
 
 | Componente | Tecnología | Puerto | Responsable | Responsabilidad |
 |---|---|---|---|---|
-| Frontend | HTML5, CSS3, JavaScript ESM, Chart.js (CDN), nginx:alpine | 8080 | Allison | Formularios, listados, panel del asistente, dashboard |
-| Backend | Node.js 22 + Express 5 (ESM), `mysql2/promise`, express-validator, swagger-ui-express | 3000 | Evelyn (+ Majo en `articulos` y analítica 3/5/6) | API REST, validaciones, reglas de negocio, pasarela única hacia n8n, analítica SQL |
+| Frontend | HTML5, CSS3, JavaScript ESM, Chart.js (CDN), nginx:alpine | 8080 | Allison (+ Evelyn en tickets, usuarios e historial) | Vista Usuario (Radar, Mis tickets, Análisis, Historial, chat RAG) y Vista Admin (Radar, Tablero kanban, Usuarios, Análisis, Conocimiento) |
+| Backend | Node.js 22 + Express 5 (ESM), `mysql2/promise`, express-validator, JWT + bcrypt, swagger-ui-express | 3000 | Evelyn (+ Majo en `articulos` y analítica 3/5/6) | API REST, validaciones, reglas de negocio, pasarela única hacia n8n, analítica SQL |
 | Base relacional | MySQL 8.0 | 3307 (host) → 3306 | Evelyn (esquema) / Majo (semillas) | Incidentes, KB, consultas IA, calificaciones, analítica |
 | Automatización | n8n | 5678 | Majo | Flujo 1 indexación, Flujo 2 RAG |
 | Base vectorial | Qdrant | 6333 | Majo | Vectores de artículos activos (768, Coseno) |
 | IA | Google Gemini API | — | Majo | `gemini-embedding-2` (768) + modelo de chat |
 | Infraestructura | Docker Compose | — | Evelyn | Levantar los 5 servicios con un comando |
 
-> Backend: `express`, `mysql2`, `dotenv`, `cors`, `helmet`, `express-validator`, `swagger-ui-express` (+ `nodemon` en desarrollo). Frontend: sin frameworks; única librería externa **Chart.js** (CDN).
+> Backend: `express`, `mysql2`, `dotenv`, `cors`, `helmet`, `express-validator`, `express-rate-limit`, `jsonwebtoken`, `bcryptjs`, `cookie-parser`, `swagger-ui-express` (+ `nodemon` en desarrollo). Frontend: sin frameworks; única librería externa **Chart.js** (CDN).
 
 ## 2. Decisiones de arquitectura (ADR)
 
@@ -84,7 +84,50 @@ sequenceDiagram
     BE-->>FE: 200/201 + meta.indexacion
 ```
 
-## 5. Backend · capas y módulos
+## 5. Secuencia de login y roles
+
+```mermaid
+sequenceDiagram
+    participant FE as Frontend (login.html)
+    participant BE as Express
+    participant DB as MySQL
+    FE->>BE: POST /api/auth/login {correo, password}
+    Note over BE: loginRateLimit (10 intentos fallidos / 15 min) + express-validator
+    BE->>DB: SELECT usuario por correo
+    BE->>BE: bcrypt.compare(password, password_hash)
+    alt clave incorrecta
+        BE-->>FE: 401 UNAUTHENTICATED
+    else cuenta desactivada (activo = 0)
+        BE-->>FE: 403 ACCOUNT_DISABLED
+    else correcto
+        BE->>BE: jwt.sign({id, nombre, rol}, HS256, 8 h)
+        BE-->>FE: 200 + Set-Cookie token (httpOnly, SameSite=Lax, secure en producción)
+    end
+    FE->>BE: GET /api/auth/me (la cookie viaja sola)
+    BE-->>FE: usuario + rol → ADMIN va al Radar, USUARIO a Mis tickets
+    FE->>BE: GET /api/admin/usuarios
+    Note over BE: requireAuth (401 sin token) → requireAdmin (403 si es USUARIO)
+```
+
+## 6. Ciclo de vida del ticket
+
+```mermaid
+stateDiagram-v2
+    [*] --> SinEnviar: Usuario registra · el chat consulta a n8n
+    SinEnviar --> EnRevision: Usuario · Enviar a soporte
+    EnRevision --> Demorado: Admin · kanban
+    EnRevision --> Resuelto: Admin · kanban
+    Demorado --> EnRevision: Admin · kanban
+    Demorado --> Resuelto: Admin · kanban
+    Resuelto --> EnRevision: Admin · kanban (reabrir)
+    Resuelto --> Demorado: Admin · kanban
+    SinEnviar: Sin enviar (estado Abierto)
+    EnRevision: En revisión
+```
+
+Reglas en `backend/src/utils/transiciones.js`; cada cambio guarda un evento en `incidente_eventos` (historial visible en el detalle del ticket, junto con los comentarios de soporte). Detalle en [DISENO_TICKETS_KANBAN.md](DISENO_TICKETS_KANBAN.md).
+
+## 7. Backend · capas y módulos
 
 Árbol completo archivo por archivo con su dueña: [ESTRUCTURA.md](ESTRUCTURA.md).
 
@@ -96,26 +139,30 @@ sequenceDiagram
 | services | `src/services/` | Reglas de negocio, transacciones, llamadas a n8n (vía `clients/`) | Conocer `req/res` | El **chef** |
 | models | `src/models/` | Solo SQL parametrizado con `?` (patrón Repository) | Reglas de negocio | La **bodega** |
 | clients | `src/clients/` | Hablar con servicios externos (n8n) | Reglas de negocio | El **teléfono** a n8n |
-| middlewares | `src/middlewares/` | 404 y manejo único de errores | — | — |
+| middlewares | `src/middlewares/` | Sesión (`auth.js`), roles (`roles.js`), validación, límites de peticiones, 404 y manejo único de errores | — | El **guardia** |
 | config / utils | `src/config/`, `src/utils/` | .env, pool MySQL, Swagger · AppError, respuesta, filtros, paginación | — | — |
 
-**Flujo de una petición:** `helmet → cors → express.json → route → validator → validate → controller → service (transacción si aplica) → model → MySQL`. Si algo falla en cualquier paso, el error llega a `errorHandler`, que responde con el código HTTP correcto.
+**Flujo de una petición:** `helmet → cors → cookieParser → express.json → rate limit → route → requireAuth/requireAdmin → validator → validate → controller → service (transacción si aplica) → model → MySQL`. Si algo falla en cualquier paso, el error llega a `errorHandler`, que responde con el código HTTP correcto.
 
 **Cada módulo tiene la misma fila de archivos:** `<m>.routes.js → <m>.validator.js → <m>.controller.js → <m>.service.js → <m>.model.js`. Si entiendes uno, entiendes todos.
 
 | Módulo | Dueña | routes | validator | controller | service | model |
 |---|---|---|---|---|---|---|
 | Catálogos | Evelyn | catalogos | — | catalogos | catalogos | usuario, categoria |
-| Incidentes RF01 | Evelyn | incidentes | incidentes | incidentes | incidentes | incidente |
+| Autenticación | Evelyn | auth | auth | auth | auth | usuario |
+| Incidentes RF01 + tickets, kanban y radar | Evelyn | incidentes | incidentes | incidentes | incidentes (+ `utils/transiciones`) | incidente, evento |
+| Admin · usuarios | Evelyn | admin | usuarios | usuarios | usuarios | usuario |
 | Artículos RF02/RF03 | **Majo** | articulos | articulos | articulos | articulos + indexacion | articulo |
 | Asistencia RF04/RF05 | Evelyn | asistencia | asistencia | asistencia | asistencia (+ clients/n8n) | consulta, respuesta, articulo |
 | Historial RF08 | Evelyn | historial | historial | historial | historial | consulta, respuesta, calificacion |
 | Analítica 1·2·4·7 | Evelyn | analitica | analitica | analitica | analitica | analitica |
 | Analítica 3·5·6 | **Majo** | tendencias | analitica | tendencias | tendencias | tendencias |
 
-**Patrones:** Singleton (un solo pool en `config/db.js`), Repository (`models/`), Middleware (cadena de Express), Cliente/Adapter (`clients/n8n.client.js`). **SOLID:** S = cada archivo una tarea; D = los services dependen de los models, no del driver.
+**Patrones:** Singleton (`config/Database.js`, un solo pool), Repository (`models/`), Service Layer (`services/`), Template Method (clases base `BaseController`, `BaseService`, `BaseModel`, `BaseEntity`), inyección de dependencias por constructor, cadena de responsabilidad (middlewares), Facade/Adapter (`clients/n8n.client.js`) y tabla de estados (`utils/transiciones.js`).
 
-**Dependencias del backend:** `express`, `mysql2`, `dotenv`, `cors`, `helmet`, `express-validator`, `swagger-ui-express` · desarrollo: `nodemon` (o `node --watch`).
+**SOLID:** S = cada capa y archivo una tarea · O = un módulo nuevo extiende las clases base sin tocarlas · L = cualquier controller/service/model sustituye a su base · I = validadores y middlewares pequeños e independientes · D = los services reciben sus models por constructor (en pruebas se inyectan modelos falsos).
+
+**Dependencias del backend:** `express`, `mysql2`, `dotenv`, `cors`, `helmet`, `express-validator`, `express-rate-limit`, `jsonwebtoken`, `bcryptjs`, `cookie-parser`, `swagger-ui-express` · desarrollo: `nodemon` (o `node --watch`).
 
 **Sobre de respuesta único** (`utils/response.js`):
 
@@ -124,20 +171,20 @@ sequenceDiagram
 { "ok": false, "error": { "code": "VALIDATION_ERROR", "message": "La descripción es obligatoria", "details": [ { "field": "descripcion", "message": "No puede estar vacía" } ] } }
 ```
 
-## 6. Frontend
+## 8. Frontend
 
 Vive en el repo [gestion-incidentes-ti-frontend](https://github.com/barriosevelyn488-web/gestion-incidentes-ti-frontend). Árbol y capas en su `docs/ESTRUCTURA.md` y `docs/ARQUITECTURA_FRONTEND.md`. Regla: todas las páginas piden datos por `js/api.js` (único fetch) y avisan con `js/ui.js`.
 
-## 7. Estados
+## 9. Estados
 
 | Entidad | Estados |
 |---|---|
-| Incidente | `Abierto`, `En proceso`, `Resuelto`, `Cerrado` |
+| Incidente | `Abierto` (Sin enviar) → `En revisión` → `Demorado` / `Resuelto`. `En proceso` y `Cerrado` solo existen en la semilla histórica y se muestran como En revisión y Resuelto |
 | Prioridad | `Baja`, `Media`, `Alta`, `Crítica` |
 | Artículo | `Activo`, `Borrador`, `Inactivo` + `verificado` (0/1). Fuente válida = `Activo` **y** `verificado = 1` |
 | Consulta IA | `Pendiente` → `Respondida` \| `Sin resultados` \| `Error` |
 
-## 8. Manejo de errores entre servicios
+## 10. Manejo de errores entre servicios
 
 | Falla | Dónde se detecta | Resultado |
 |---|---|---|
@@ -149,7 +196,7 @@ Vive en el repo [gestion-incidentes-ti-frontend](https://github.com/barriosevely
 | Fuente inexistente/inactiva en MySQL | Service de asistencia | Se descarta; si no queda ninguna → `Sin resultados` |
 | Indexación falla al guardar artículo | Service de articulos | Artículo se guarda; `meta.indexacion = "pendiente"` |
 
-## 9. Docker Compose (especificación para T11/T25/T35)
+## 11. Docker Compose (especificación para T11/T25/T35)
 
 | Servicio | Imagen | Puertos | Volúmenes | Depende de |
 |---|---|---|---|---|
