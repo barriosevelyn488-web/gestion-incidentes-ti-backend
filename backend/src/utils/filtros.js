@@ -24,6 +24,16 @@ export function esFechaRealValida(texto) {
 export function parseFiltros(query = {}) {
   const detalles = [];
 
+  // Un parámetro repetido (?a=1&a=2) o con corchetes llega como arreglo y se ignoraría en silencio.
+  for (const campo of ['fecha_inicio', 'fecha_fin', 'categoria_id', 'prioridad']) {
+    if (Array.isArray(query[campo]) || (query[campo] && typeof query[campo] === 'object')) {
+      detalles.push({ field: campo, message: `${campo} debe enviarse una sola vez` });
+    }
+  }
+  if (detalles.length > 0) {
+    throw new AppError(400, 'VALIDATION_ERROR', detalles[0].message, detalles);
+  }
+
   const fechaInicio = query.fecha_inicio ? String(query.fecha_inicio).trim() : null;
   const fechaFin = query.fecha_fin ? String(query.fecha_fin).trim() : null;
 

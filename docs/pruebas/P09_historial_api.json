@@ -1,0 +1,177 @@
+{
+    "ok": true,
+    "data": [
+        {
+            "consulta_id": 23,
+            "incidente_id": 146,
+            "estado": "Respondida",
+            "pregunta": "\u00bfQu\u00e9 pasos t\u00e9cnicos debo aplicar para resolver este incidente?",
+            "fecha_consulta": "2026-12-01T20:50:38",
+            "respuesta": {
+                "id": 8,
+                "solucion_sugerida": "Verificar la conexi\u00f3n Wi-Fi y el estado del punto de acceso en el piso 1, ya que afecta a varios usuarios en la misma zona, y realizar acciones para mejorar la se\u00f1al o conexi\u00f3n.",
+                "pasos": [
+                    "Confirmar si ocurre a varios usuarios en la misma zona [Art\u00edculo #13]",
+                    "Verificar que el punto de acceso est\u00e9 encendido y con sus luces normales [Art\u00edculo #13]",
+                    "Reiniciar el punto de acceso [Art\u00edculo #13]",
+                    "Revisar en la controladora el canal y la cantidad de clientes conectados al punto de acceso [Art\u00edculo #13]",
+                    "Preferir la banda de 5 GHz o conectar por cable mientras se corrige el problema de la se\u00f1al [Art\u00edculo #13]"
+                ],
+                "fecha_respuesta": "2026-12-01T20:50:42"
+            },
+            "fuentes": [
+                {
+                    "articulo_id": 13,
+                    "titulo": "La red Wi-Fi de un \u00e1rea tiene se\u00f1al d\u00e9bil o se desconecta",
+                    "similitud": 0.7442
+                },
+                {
+                    "articulo_id": 15,
+                    "titulo": "Sin acceso a la red cableada",
+                    "similitud": 0.7249
+                },
+                {
+                    "articulo_id": 11,
+                    "titulo": "Equipo conectado al Wi-Fi sin navegaci\u00f3n",
+                    "similitud": 0.7072
+                },
+                {
+                    "articulo_id": 24,
+                    "titulo": "No se puede acceder a la carpeta compartida",
+                    "similitud": 0.6991
+                },
+                {
+                    "articulo_id": 12,
+                    "titulo": "Hay internet pero los nombres de sitios no resuelven",
+                    "similitud": 0.6922
+                }
+            ],
+            "calificacion": {
+                "id": 4,
+                "respuesta_id": 8,
+                "puntuacion": 4,
+                "comentario": "\u00datil: reiniciar el punto de acceso resolvi\u00f3 el problema.",
+                "fecha_calificacion": "2026-12-01T20:51:27"
+            },
+            "mensaje": null
+        },
+        {
+            "consulta_id": 22,
+            "incidente_id": 146,
+            "estado": "Respondida",
+            "pregunta": "\u00bfQu\u00e9 pasos t\u00e9cnicos debo aplicar para resolver este incidente?",
+            "fecha_consulta": "2026-12-01T20:47:57",
+            "respuesta": {
+                "id": 7,
+                "solucion_sugerida": "Verificar la conexi\u00f3n Wi-Fi en el \u00e1rea afectada y realizar acciones para mejorar la se\u00f1al o la configuraci\u00f3n de red.",
+                "pasos": [
+                    "Confirmar si ocurre a varios usuarios en la misma zona [Art\u00edculo #13]",
+                    "Verificar que el punto de acceso est\u00e9 encendido y con sus luces normales [Art\u00edculo #13]",
+                    "Reiniciar el punto de acceso [Art\u00edculo #13]",
+                    "Revisar en la controladora el canal y la cantidad de clientes conectados al punto de acceso [Art\u00edculo #13]",
+                    "Preferir la banda de 5 GHz o conectar por cable mientras se corrige el problema [Art\u00edculo #13]"
+                ],
+                "fecha_respuesta": "2026-12-01T20:48:00"
+            },
+            "fuentes": [
+                {
+                    "articulo_id": 13,
+                    "titulo": "La red Wi-Fi de un \u00e1rea tiene se\u00f1al d\u00e9bil o se desconecta",
+                    "similitud": 0.7442
+                },
+                {
+                    "articulo_id": 15,
+                    "titulo": "Sin acceso a la red cableada",
+                    "similitud": 0.7249
+                },
+                {
+                    "articulo_id": 11,
+                    "titulo": "Equipo conectado al Wi-Fi sin navegaci\u00f3n",
+                    "similitud": 0.7072
+                },
+                {
+                    "articulo_id": 24,
+                    "titulo": "No se puede acceder a la carpeta compartida",
+                    "similitud": 0.6991
+                },
+                {
+                    "articulo_id": 12,
+                    "titulo": "Hay internet pero los nombres de sitios no resuelven",
+                    "similitud": 0.6922
+                }
+            ],
+            "calificacion": null,
+            "mensaje": null
+        },
+        {
+            "consulta_id": 5,
+            "incidente_id": 146,
+            "estado": "Respondida",
+            "pregunta": "\u00bfQu\u00e9 pasos t\u00e9cnicos debo aplicar para resolver este incidente?",
+            "fecha_consulta": "2026-12-01T11:32:47",
+            "respuesta": {
+                "id": 1,
+                "solucion_sugerida": "Verificar la conexi\u00f3n de red en el \u00e1rea afectada y realizar acciones para restablecer el acceso a internet.",
+                "pasos": [
+                    "Confirmar si ocurre a varios usuarios en la misma zona [Art\u00edculo #13]",
+                    "Verificar que el punto de acceso est\u00e9 encendido y con sus luces normales [Art\u00edculo #13]",
+                    "Reiniciar el punto de acceso [Art\u00edculo #13]",
+                    "Revisar en la controladora el canal y la cantidad de clientes conectados al punto de acceso [Art\u00edculo #13]",
+                    "Preferir la banda de 5 GHz o conectar por cable mientras se corrige el problema [Art\u00edculo #13]"
+                ],
+                "fecha_respuesta": "2026-12-01T11:32:52"
+            },
+            "fuentes": [
+                {
+                    "articulo_id": 13,
+                    "titulo": "La red Wi-Fi de un \u00e1rea tiene se\u00f1al d\u00e9bil o se desconecta",
+                    "similitud": 0.7442
+                },
+                {
+                    "articulo_id": 15,
+                    "titulo": "Sin acceso a la red cableada",
+                    "similitud": 0.7249
+                },
+                {
+                    "articulo_id": 11,
+                    "titulo": "Equipo conectado al Wi-Fi sin navegaci\u00f3n",
+                    "similitud": 0.7072
+                },
+                {
+                    "articulo_id": 24,
+                    "titulo": "No se puede acceder a la carpeta compartida",
+                    "similitud": 0.6991
+                },
+                {
+                    "articulo_id": 12,
+                    "titulo": "Hay internet pero los nombres de sitios no resuelven",
+                    "similitud": 0.6922
+                }
+            ],
+            "calificacion": null,
+            "mensaje": null
+        },
+        {
+            "consulta_id": 3,
+            "incidente_id": 146,
+            "estado": "Error",
+            "pregunta": "\u00bfQu\u00e9 pasos t\u00e9cnicos debo aplicar para resolver este incidente?",
+            "fecha_consulta": "2026-12-01T07:45:04",
+            "respuesta": null,
+            "fuentes": [],
+            "calificacion": null,
+            "mensaje": "El servicio de asistencia no est\u00e1 disponible en este momento. Intente nuevamente."
+        },
+        {
+            "consulta_id": 1,
+            "incidente_id": 146,
+            "estado": "Error",
+            "pregunta": "\u00bfQu\u00e9 pasos t\u00e9cnicos debo aplicar para resolver este incidente?",
+            "fecha_consulta": "2026-12-01T07:42:22",
+            "respuesta": null,
+            "fuentes": [],
+            "calificacion": null,
+            "mensaje": "El servicio de asistencia no est\u00e1 disponible en este momento. Intente nuevamente."
+        }
+    ]
+}

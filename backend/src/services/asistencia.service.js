@@ -22,10 +22,31 @@ export class AsistenciaService extends BaseService {
 
   async reindexarConocimiento() {
     const articulos = await this.consultaModel.listarArticulosParaReindexar();
+    const tamano = Math.max(1, config.rag.loteReindexado);
+    const total = { indexados: 0, eliminados: 0, errores: [] };
 
+    // Por lotes y con una pausa entre ellos: así no se supera el límite de peticiones por minuto de Gemini.
+    for (let inicio = 0; inicio < articulos.length; inicio += tamano) {
+      if (inicio > 0 && config.rag.pausaReindexadoMs > 0) await this.pausar(config.rag.pausaReindexadoMs);
+      const parcial = await this.reindexarLote(articulos.slice(inicio, inicio + tamano));
+      total.indexados += parcial.indexados;
+      total.eliminados += parcial.eliminados;
+      total.errores.push(...parcial.errores);
+    }
+
+    // Solo se marcan como indexados si todo salió bien: con errores quedan pendientes para reintentar.
+    if (total.errores.length === 0) await this.consultaModel.marcarActivosComoIndexados();
+    return total;
+  }
+
+  pausar(ms) {
+    return new Promise((resolver) => setTimeout(resolver, ms));
+  }
+
+  async reindexarLote(lote) {
     let respuestaN8n;
     try {
-      respuestaN8n = await this.n8nClient.syncArticulos(articulos);
+      respuestaN8n = await this.n8nClient.syncArticulos(lote);
     } catch (error) {
       throw this.crearError(
         502,
@@ -38,8 +59,6 @@ export class AsistenciaService extends BaseService {
       const detalle = respuestaN8n?.detalle || respuestaN8n?.mensaje || 'El flujo de indexación reportó un error';
       throw this.crearError(502, 'UPSTREAM_ERROR', detalle);
     }
-
-    await this.consultaModel.marcarActivosComoIndexados();
 
     return {
       indexados: Number(respuestaN8n.indexados ?? 0),
