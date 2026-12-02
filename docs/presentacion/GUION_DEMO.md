@@ -20,8 +20,9 @@
 | Problema y solución | 1–2 | Allison | 2 min |
 | Arquitectura y modelo de datos | 3–4 | Evelyn | 3 min |
 | Flujos de n8n y RAG | 5–6 | Majo | 3 min |
-| Demo en vivo (las 10 pruebas) | 7 | Las tres | 8 min |
-| Analítica y conclusiones | 8–9 | Majo y Evelyn | 2 min |
+| POO y SOLID | 7 | Allison | 1 min |
+| La aplicación y demo en vivo (las 10 pruebas) | 8 | Las tres | 8 min |
+| Conclusiones de la analítica | 9 | Majo y Evelyn | 1 min |
 | Pruebas, Git y lecciones | 10–12 | Allison | 2 min |
 
 ## Demo en vivo: orden de las 10 pruebas
@@ -48,7 +49,7 @@ Para cerrar la demo (si sobra tiempo): Diana envía un ticket a soporte → Ana 
 
 | Falla | Qué hacer |
 |---|---|
-| No carga la app | Mostrar las capturas de `docs/pruebas/` y la diapositiva 7 |
+| No carga la app | Mostrar las capturas de `docs/pruebas/` y la diapositiva 8 |
 | El asistente responde **Error** | Explicar que es la prueba P08 en vivo: la consulta queda guardada como Error y la app sigue |
 | "Demasiadas solicitudes" (429) | Esperar o seguir con las capturas; es el límite por IP |
 | Se acabó la cuota de la IA | Mostrar las consultas ya guardadas en el historial del incidente 146 |
