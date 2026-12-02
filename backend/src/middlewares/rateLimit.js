@@ -18,6 +18,27 @@ export const apiRateLimit = rateLimit({
   },
 });
 
+/**
+ * Freno a la fuerza bruta en login y registro: 10 intentos fallidos por IP cada 15 minutos.
+ * Los inicios de sesión correctos no cuentan.
+ */
+export const loginRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => config.nodeEnv === 'test',
+  message: {
+    ok: false,
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Demasiados intentos de inicio de sesión. Espera 15 minutos e inténtalo de nuevo.',
+      details: [],
+    },
+  },
+});
+
 export const asistenciaRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,

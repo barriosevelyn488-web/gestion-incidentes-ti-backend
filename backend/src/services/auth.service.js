@@ -21,7 +21,7 @@ export class AuthService extends BaseService {
         rol: usuario.rol || 'USUARIO',
       },
       config.auth.jwtSecret,
-      { expiresIn: config.auth.expiresIn }
+      { algorithm: config.auth.algoritmo, expiresIn: config.auth.expiresIn }
     );
   }
 

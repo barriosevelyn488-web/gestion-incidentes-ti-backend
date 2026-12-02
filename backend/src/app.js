@@ -3,11 +3,17 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import { config } from './config/config.js';
+import { config, revisarConfiguracion } from './config/config.js';
 import apiRouter from './routes/index.js';
 import { notFound } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { apiRateLimit } from './middlewares/rateLimit.js';
+
+const { errores, avisos } = revisarConfiguracion();
+for (const aviso of avisos) console.warn(`[configuración] ${aviso}`);
+if (errores.length > 0) {
+  throw new Error(`Configuración insegura para producción: ${errores.join(' ')}`);
+}
 
 const app = express();
 
