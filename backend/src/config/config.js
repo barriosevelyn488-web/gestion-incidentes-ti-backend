@@ -49,6 +49,9 @@ export const config = {
   rag: {
     topK: Number(process.env.RAG_TOP_K) || 5,
     scoreThreshold: Number(process.env.RAG_SCORE_THRESHOLD) || 0.67,
+    // Gemini limita las peticiones de embeddings por minuto: se reindexa por lotes y con una pausa.
+    loteReindexado: Number(process.env.RAG_LOTE_REINDEXADO) || 40,
+    pausaReindexadoMs: process.env.RAG_PAUSA_REINDEXADO_MS !== undefined ? Number(process.env.RAG_PAUSA_REINDEXADO_MS) : 30000,
   },
 
   auth: {

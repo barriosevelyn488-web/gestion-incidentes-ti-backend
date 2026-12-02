@@ -194,6 +194,16 @@ Validación: título 5–200; problema, síntomas, causa y solución obligatorio
 
 **201 · Error** → `estado: "Error"`, `respuesta: null`, `fuentes: []`, `mensaje: "El servicio de asistencia no está disponible en este momento. Intente nuevamente."`
 
+### POST `/asistente/pregunta` · Asistente del avatar (Majo)
+Pregunta libre, sin incidente. Responde solo con la base de conocimiento de la empresa (n8n + Qdrant) y no se guarda en `consultas_ia`. Requiere sesión; mismo límite que la asistencia (30 cada 15 min).
+```json
+{ "pregunta": "El Wi-Fi conecta pero no navega" }
+```
+`pregunta` texto de 2 a 500 caracteres (**400** si no). → **200** `data: { estado, pregunta, respuesta: { solucion_sugerida, pasos[] } | null, fuentes: [{ articulo_id, titulo, similitud }], mensaje }`.
+- `Respondida`: con fuentes si salió de la base de conocimiento; un saludo o un agradecimiento se contestan con calidez, sin fuentes.
+- `Sin resultados`: no hay información verificada o la solicitud es ajena a la empresa, dañina u ofensiva. `mensaje` explica con cortesía lo que sí puede hacer.
+- `Error`: n8n no respondió; `mensaje` cordial sin detalles técnicos.
+
 ## 5. RF08 · Historial y calificación (Evelyn)
 
 ### GET `/incidentes/:id/consultas`
