@@ -7,13 +7,13 @@
 | P01 | Incidente de conectividad a internet con soluciones RAG | RF04-RF05 | Majo | Pendiente |
 | P02 | Error de ejecución en una aplicación | RF04 | Majo | Pendiente |
 | P03 | Incidente sin información en la KB (no inventa) | RF05 | Majo | Pendiente |
-| P04 | Filtro por categoría coincide con la BD | RF01 | Allison | Pendiente |
+| P04 | Filtro por categoría coincide con la BD | RF01 | Allison | Pendiente (falta captura SQL) |
 | P05 | Evolución semanal comprobada con SQL | RF06-RF07 | Evelyn | Pendiente |
 | P06 | Desactivar un artículo y verificar exclusión | RF02-RF03 | Majo | Pendiente |
 | P07 | Descripción vacía no ejecuta el flujo | RF04 | Evelyn | Aprobada |
 | P08 | Fallo simulado del servicio de embeddings | RF04-RF08 | Majo | Pendiente |
-| P09 | Historial de asistencias de un incidente | RF08 | Allison | Pendiente |
-| P10 | Calificar una respuesta y verificar persistencia | RF08 | Allison | Pendiente |
+| P09 | Historial de asistencias de un incidente | RF08 | Allison | Aprobada |
+| P10 | Calificar una respuesta y verificar persistencia | RF08 | Allison | Aprobada |
 
 ## P01 · Incidente de conectividad a internet con soluciones RAG
 
@@ -51,9 +51,9 @@
 - **Pasos:** UI: filtrar incidentes por Conectividad. Workbench: SELECT COUNT(*) FROM incidentes WHERE categoria_id = X.
 - **Resultado esperado:** Total de la UI (meta.total) = COUNT del SQL.
 - **Evidencia requerida:** Captura UI + captura Workbench lado a lado
-- **Resultado obtenido:** _(completar)_
-- **Evidencias:** `docs/pruebas/P04_*.png`
-- **Estado:** Pendiente
+- **Resultado obtenido:** En producción (incidentes-ti.pamcing.me, 01/12/2026), Incidentes filtrado por Conectividad (`categoria_id=3`) muestra **45 incidentes encontrados** (`meta.total = 45`). El Dashboard con el mismo filtro también da 45. Falta la captura de Workbench con `SELECT COUNT(*) FROM incidentes WHERE categoria_id = 3;`.
+- **Evidencias:** `docs/pruebas/P04_interfaz.png`, `P04_dashboard.png`, `P04_api.txt` (falta `P04_workbench.png`)
+- **Estado:** Pendiente (falta captura SQL)
 
 ## P05 · Evolución semanal comprobada con SQL
 
@@ -101,9 +101,9 @@
 - **Pasos:** Abrir incidente con ≥2 consultas → sección Historial.
 - **Resultado esperado:** Lista con pregunta, fecha, estado, respuesta, fuentes con similitud y calificación.
 - **Evidencia requerida:** Captura UI + SELECT de consultas_ia por incidente
-- **Resultado obtenido:** _(completar)_
-- **Evidencias:** `docs/pruebas/P09_*.png`
-- **Estado:** Pendiente
+- **Resultado obtenido:** El incidente #146 muestra en **Historial de consultas** 5 consultas (#23, #22, #5 Respondidas; #3 y #1 Error de cuando n8n estaba apagado), cada una con pregunta, fecha, estado, solución, pasos y fuentes con su % de similitud. El endpoint `GET /api/incidentes/146/consultas` devuelve lo mismo.
+- **Evidencias:** `docs/pruebas/P09_interfaz.png`, `P09_historial_api.json`
+- **Estado:** Aprobada
 
 ## P10 · Calificar una respuesta y verificar persistencia
 
@@ -111,6 +111,6 @@
 - **Pasos:** Calificar 4 estrellas con comentario → recargar página → SELECT * FROM calificaciones WHERE respuesta_id = X.
 - **Resultado esperado:** La calificación persiste tras recargar y existe en BD; segunda calificación → 409.
 - **Evidencia requerida:** Captura UI + Workbench
-- **Resultado obtenido:** _(completar)_
-- **Evidencias:** `docs/pruebas/P10_*.png`
-- **Estado:** Pendiente
+- **Resultado obtenido:** Se calificó la consulta #23 con 4 estrellas y comentario → `201`. Tras recargar (F5) se muestra "Calificación: ★★★★☆ (4/5)" con el comentario, leído desde la BD. Un segundo `POST /api/respuestas/:id/calificacion` responde **409 CONFLICT** "Esta respuesta ya cuenta con una calificación registrada".
+- **Evidencias:** `docs/pruebas/P10_antes.png`, `P10_interfaz.png`, `P10_duplicado.txt`
+- **Estado:** Aprobada
