@@ -20,7 +20,7 @@ info:
 security: []
 servers:
   - url: /api
-    description: Servidor actual (Producción Vercel o Local)
+    description: Servidor actual (producción en https://incidentes-ti.pamcing.me o local)
   - url: http://localhost:3000/api
     description: Local (Docker Compose)
 tags:

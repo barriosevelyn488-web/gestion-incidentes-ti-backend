@@ -1,0 +1,116 @@
+name: gestion-incidentes-ti
+
+# Solo la web publica puerto. n8n queda en 127.0.0.1 (se entra por tunel SSH).
+
+x-comun: &comun
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  mysql:
+    <<: *comun
+    image: mysql:8.0
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=-06:00
+      # La carga inicial usa un cliente sin UTF-8: sin esto se corta en las tildes.
+      - --character-set-client-handshake=FALSE
+      # El mysql2 del backend rechaza caching_sha2_password sin SSL.
+      - --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD}
+    volumes:
+      - datos_mysql:/var/lib/mysql
+      - ./gestion-incidentes-ti-backend/database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD -e 'select 1/count(*) from incidentes having count(*) > 0' $$MYSQL_DATABASE"]
+      interval: 8s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  qdrant:
+    <<: *comun
+    image: qdrant/qdrant:v1.20.2
+    volumes:
+      - datos_qdrant:/qdrant/storage
+
+  n8n:
+    <<: *comun
+    image: n8nio/n8n:2.49.8
+    ports:
+      - "127.0.0.1:${N8N_PORT:-5678}:5678"
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?falta N8N_ENCRYPTION_KEY}
+      WEBHOOK_URL: http://n8n:5678/
+      N8N_SECURE_COOKIE: "false"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_COLLECTION: kb_articulos
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4.1-mini}
+      GENERIC_TIMEZONE: America/Guatemala
+      TZ: America/Guatemala
+    volumes:
+      - datos_n8n:/home/node/.n8n
+      - ./gestion-incidentes-ti-backend/n8n/workflows:/files/workflows:ro
+
+  api:
+    <<: *comun
+    build: ./gestion-incidentes-ti-backend/backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      CORS_ORIGIN: ${CORS_ORIGIN}
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_SSL: "false"
+      N8N_BASE_URL: http://n8n:5678
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?falta N8N_WEBHOOK_SECRET}
+      N8N_TIMEOUT_MS: "30000"
+      RAG_TOP_K: "5"
+      RAG_SCORE_THRESHOLD: "0.67"
+      AUTH_ENABLED: ${AUTH_ENABLED:?falta AUTH_ENABLED (debe ser true)}
+      JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  web:
+    <<: *comun
+    image: caddy:2.10-alpine
+    ports:
+      - "${WEB_PORT:?falta WEB_PORT}:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./gestion-incidentes-ti-frontend:/srv:ro
+      - datos_caddy:/data
+      - config_caddy:/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:80/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  datos_mysql:
+  datos_qdrant:
+  datos_n8n:
+  datos_caddy:
+  config_caddy:
