@@ -5,7 +5,7 @@
 
 ## 1. Datos analizados
 - Periodo: **2026-09-01** a **2026-11-27** · Incidentes: **150** · Categorías: **5** · Prioridades: **4** · Estados: **4**
-- Origen: semilla documentada en [DATOS_SEMILLA.md](DATOS_SEMILLA.md) validada en Aiven MySQL 8 (`0` registros con fechas incoherentes).
+- Origen: semilla documentada en [DATOS_SEMILLA.md](DATOS_SEMILLA.md) validada en MySQL 8 (`0` registros con fechas incoherentes).
 
 ## 2. Indicadores
 

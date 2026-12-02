@@ -32,7 +32,7 @@ Desplegado en el servidor propio del equipo (Cloudflare + Tailscale). Cada fusi�
 | Documento original | Implementación del equipo | Motivo |
 |---|---|---|
 | Spring Boot + JPA | **Node.js + Express 5 (JavaScript ESM)** + `mysql2/promise` con **SQL puro parametrizado** | Ruta Node.js de Campuslands |
-| PostgreSQL o MySQL | **MySQL 8** (Docker en local, **Aiven** en producción) | Permitido por el documento; el equipo lo domina con Workbench |
+| PostgreSQL o MySQL | **MySQL 8** (Docker en local y en el servidor propio) | Permitido por el documento; el equipo lo domina con Workbench |
 | OpenRouter | **Google Gemini** para embeddings (`gemini-embedding-2`, 768 dimensiones) y **OpenAI** (`gpt-4.1-mini`) para redactar la respuesta | Indicación del trainer; el chat gratuito de Gemini se limitaba a 20 solicitudes por día (ver [docs/CONTRATOS_N8N.md](docs/CONTRATOS_N8N.md)) |
 | Swagger o Postman | **Swagger UI** en `/api/docs` + colecciones **Bruno** y **Postman** | Las tres herramientas vistas en clase |
 | Sin autenticación | **Login con JWT en cookie httpOnly** y roles ADMIN / USUARIO, controlado por `AUTH_ENABLED` | Calidad extra: separa el portal de soporte del autoservicio |
@@ -43,10 +43,10 @@ Todo lo demás se conserva: frontend HTML/CSS/JS, Qdrant, n8n, RAG, analítica S
 
 ```mermaid
 flowchart TD
-    U["Navegador"] --> FE["Frontend · HTML + CSS + JS + Chart.js (Vercel / nginx :8080)"]
-    FE -->|"REST JSON /api + cookie de sesión"| BE["Backend · Node.js + Express 5 (Vercel / :3000)"]
-    BE -->|"SQL parametrizado (mysql2) + SSL"| DB[("MySQL 8 · Aiven / :3307")]
-    BE -->|"Webhooks + x-webhook-secret"| N8N["n8n (ngrok / :5678) · Flujo 1 indexación · Flujo 2 RAG"]
+    U["Navegador"] --> FE["Frontend · HTML + CSS + JS + Chart.js (Caddy / nginx :8080)"]
+    FE -->|"REST JSON /api + cookie de sesión"| BE["Backend · Node.js + Express 5 (Docker / :3000)"]
+    BE -->|"SQL parametrizado (mysql2)"| DB[("MySQL 8 · Docker / :3307")]
+    BE -->|"Webhooks + x-webhook-secret"| N8N["n8n (Docker / :5678) · Flujo 1 indexación · Flujo 2 RAG"]
     N8N -->|"embeddings 768"| GEM["Google Gemini API"]
     N8N -->|"redacción con citas"| OAI["OpenAI API"]
     N8N -->|"upsert / search / delete"| QD[("Qdrant · kb_articulos · 768 · Cosine")]
@@ -54,7 +54,7 @@ flowchart TD
 
 **Regla de oro:** el frontend **solo** habla con Express. Nunca llama a n8n, Qdrant, Gemini ni OpenAI.
 
-En Vercel el frontend reenvía `/api/*` al backend (`vercel.json`), así la cookie de sesión viaja en el mismo dominio.
+En producción, Caddy sirve el frontend y reenvía `/api/*` al backend, así la cookie de sesión viaja en el mismo dominio.
 
 Diagramas: [arquitectura](docs/diagramas/arquitectura.png) · [entidad-relación](docs/diagramas/er.png) · [modelo EER estilo Workbench con columnas, tipos y llaves](docs/diagramas/er_workbench.png) (fuentes `.mmd` en la misma carpeta) · secuencias del asistente, la indexación y el login, y ciclo de vida del ticket en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
@@ -65,9 +65,9 @@ Diagramas: [arquitectura](docs/diagramas/arquitectura.png) · [entidad-relación
 | Autenticación | `POST /api/auth/login` firma un JWT **HS256** (8 h) y lo deja en la cookie `token` (`httpOnly`, `sameSite=lax`, `secure` en producción). También acepta `Authorization: Bearer`. Contraseñas con `bcryptjs` (costo 10). Login y registro limitados a 10 intentos fallidos por IP cada 15 min. Una cuenta desactivada recibe `403 ACCOUNT_DISABLED`. |
 | Autorización | `requireAuth` (401) y `requireAdmin` (403). USUARIO solo ve, edita y consulta sus tickets y solo puede enviarlos a soporte; ADMIN mueve el kanban y gestiona usuarios (`/api/admin/*`). Con `AUTH_ENABLED=false` la app funciona en modo abierto (se avisa al arrancar en producción). |
 | Entrada | `express-validator` en cada ruta; descripción vacía nunca llega a n8n (prueba P07). |
-| Base de datos | Consultas 100 % parametrizadas con `?`; SSL con certificado `DB_CA` hacia Aiven. |
+| Base de datos | Consultas 100 % parametrizadas con `?`; MySQL queda dentro de la red de Docker, sin puerto público. |
 | HTTP | `helmet`, CORS por lista blanca (`CORS_ORIGIN`, con credenciales) y `express-rate-limit` (por IP cada 15 min: 1000 solicitudes en `/api`, 60 en el asistente y 30 intentos fallidos de login; se ajustan con `RATE_LIMIT_API_MAX`, `RATE_LIMIT_ASISTENCIA_MAX` y `RATE_LIMIT_LOGIN_MAX`). |
-| Secretos | Solo en variables de entorno (Vercel / `.env` ignorado). En producción el backend **no arranca** si falta `JWT_SECRET` o es el de ejemplo. n8n valida la cabecera secreta de los webhooks. `package-lock.json` se versiona para instalaciones reproducibles (`npm ci`). |
+| Secretos | Solo en variables de entorno (`.env` del servidor, ignorado por Git). En producción el backend **no arranca** si falta `JWT_SECRET` o es el de ejemplo. n8n valida la cabecera secreta de los webhooks. `package-lock.json` se versiona para instalaciones reproducibles (`npm ci`). |
 
 ## 4. Requerimientos → dónde se implementan
 
@@ -89,10 +89,10 @@ Diagramas: [arquitectura](docs/diagramas/arquitectura.png) · [entidad-relación
 
 ## 5. Datos
 
-Base `gestion_incidentes_ti` (9 tablas en 3FN, [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md)) cargada en Aiven con:
-10 usuarios (2 ADMIN y 8 USUARIO) · 5 categorías · 25 artículos (22 activos y verificados, 2 en borrador, 1 inactivo) · 150 incidentes entre el 01/09 y el 27/11/2026 (70 % resueltos o cerrados).
+Base `gestion_incidentes_ti` (9 tablas en 3FN, [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md)) cargada con:
+10 usuarios (2 ADMIN y 8 USUARIO) · 5 categorías · 105 artículos (102 activos y verificados: 22 iniciales y 80 guías del catálogo; 2 en borrador y 1 inactivo) · 150 incidentes entre el 01/09 y el 27/11/2026 (70 % resueltos o cerrados).
 
-Scripts en orden: `database/01_schema.sql` → `02_seed_catalogos.sql` → `03_seed_articulos.sql` → `04_seed_incidentes.sql` → `05_auth_roles.sql` → `06_tickets_kanban.sql` (estados de ticket, envío a soporte, historial y usuarios activos). Si la base ya existía, basta con ejecutar el `06` una vez.
+Scripts en orden: `database/01_schema.sql` → `02_seed_catalogos.sql` → `03_seed_articulos.sql` → `04_seed_incidentes.sql` → `05_auth_roles.sql` → `06_tickets_kanban.sql` (estados de ticket, envío a soporte, historial y usuarios activos) → `07_articulos_catalogo.sql` (80 guías de incidentes, ver [docs/CATALOGO_INCIDENTES.md](docs/CATALOGO_INCIDENTES.md)). Si la base ya existía, basta con ejecutar las migraciones nuevas una vez.
 
 ## 6. Puesta en marcha
 
@@ -120,13 +120,13 @@ npm test        # node:test, sin base de datos ni n8n
 
 ### Producción
 
-Frontend y backend en **Vercel**, MySQL en **Aiven**, n8n + Qdrant con el repo base del profe publicado con **ngrok**. Guía paso a paso: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
+Todo corre con **Docker Compose** en un servidor propio, publicado con Cloudflare y Tailscale en https://incidentes-ti.pamcing.me, con despliegue automático desde `main` mediante runners de GitHub. Guía paso a paso: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 ### Variables principales (ver [.env.example](.env.example))
 
 | Variable | Para qué |
 |---|---|
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL`, `DB_CA` | Conexión a MySQL (SSL obligatorio en Aiven) |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL`, `DB_CA` | Conexión a MySQL  |
 | `CORS_ORIGIN` | Orígenes permitidos, separados por coma |
 | `N8N_BASE_URL`, `N8N_WEBHOOK_SECRET`, `N8N_TIMEOUT_MS` | Conexión del backend con n8n |
 | `RAG_TOP_K`, `RAG_SCORE_THRESHOLD` | Parámetros del RAG (5 y 0.67) |
@@ -152,7 +152,7 @@ Capturas de las pantallas: [repositorio del frontend · docs/capturas](https://g
 | [docs/ESTRUCTURA.md](docs/ESTRUCTURA.md) | Árbol de archivos con la dueña de cada uno |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Componentes, decisiones (ADR), secuencias, capas |
 | [backend/src/docs/openapi.yaml](backend/src/docs/openapi.yaml) | Contrato OpenAPI que muestra Swagger UI |
-| [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) | Local y producción: Aiven, Vercel, n8n + ngrok |
+| [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) | Local y producción: servidor propio, Docker, Cloudflare, runners |
 | [docs/CONTRATOS_API.md](docs/CONTRATOS_API.md) | Endpoints REST con ejemplos JSON |
 | [docs/CONTRATOS_N8N.md](docs/CONTRATOS_N8N.md) | Webhooks Express ↔ n8n, Gemini, OpenAI y Qdrant |
 | [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md) | 9 tablas, reglas de integridad e índices |

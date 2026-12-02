@@ -27,7 +27,7 @@ La aplicación pasa de "lista de incidentes" a **gestión de tickets de soporte*
 
 ## 3. Restricciones
 
-- Express ESM por capas, MySQL 8 con `mysql2/promise` y SQL puro; producción en Vercel + Aiven.
+- Express ESM por capas, MySQL 8 con `mysql2/promise` y SQL puro; producción en un servidor propio con Docker.
 - `docker-compose` ejecuta los `.sql` de `database/` en orden alfabético: la migración es `06_…sql`.
 - Pruebas con inyección de dependencias (modelos falsos). `AUTH_ENABLED=false` = modo abierto (todo como admin).
 
@@ -97,5 +97,5 @@ Los incidentes devuelven además `enviado_soporte` (booleano) y `enviado_soporte
 
 ## 10. Entrega
 
-1. Aplicar `06_tickets_kanban.sql` una vez en Aiven (Workbench, UTF-8).
-2. Merge de los PR de backend y frontend a `dev`, luego `dev → main` y publicar el backend en Vercel.
+1. Aplicar `06_tickets_kanban.sql` una vez en la base de producción (por el cliente `mysql` del contenedor, UTF-8).
+2. Merge de los PR de backend y frontend a `dev`, luego `dev → main`; el runner del servidor despliega el backend.

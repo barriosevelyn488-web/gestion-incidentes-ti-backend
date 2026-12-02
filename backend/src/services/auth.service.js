@@ -5,6 +5,8 @@ import { BaseService } from './base.service.js';
 import { config } from '../config/config.js';
 import { usuarioModel as defaultUsuarioModel } from '../models/usuario.model.js';
 
+const HASH_FALSO = '$2b$10$CwTycUXWue0Thq9StjUM0uJ8.s0wFZbrGq3hH0z0YxWZ7p6Z6Zc6e';
+
 export class AuthService extends BaseService {
   constructor(usuarioModel = defaultUsuarioModel) {
     super();
@@ -29,12 +31,10 @@ export class AuthService extends BaseService {
     const correoLimpio = String(correo || '').trim().toLowerCase();
     const usuarioDb = await this.usuarioModel.buscarPorCorreo(correoLimpio);
 
-    if (!usuarioDb || !usuarioDb.password_hash) {
-      throw this.crearError(401, 'UNAUTHENTICATED', 'Correo o contraseña incorrectos');
-    }
-
-    const coincide = await bcrypt.compare(String(password || ''), usuarioDb.password_hash);
-    if (!coincide) {
+    // Se compara siempre contra un hash, aunque el correo no exista, para que el tiempo de respuesta no revele qué cuentas existen.
+    const hash = usuarioDb?.password_hash || HASH_FALSO;
+    const coincide = await bcrypt.compare(String(password || ''), hash);
+    if (!usuarioDb || !usuarioDb.password_hash || !coincide) {
       throw this.crearError(401, 'UNAUTHENTICATED', 'Correo o contraseña incorrectos');
     }
 

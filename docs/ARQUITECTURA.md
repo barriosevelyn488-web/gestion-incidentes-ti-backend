@@ -26,7 +26,7 @@
 | ADR-06 | **`gemini-embedding-2` con `outputDimensionality: 768`** y distancia **Cosine** | Tamaño recomendado por la documentación de Gemini; 4× menos datos que 3072 en n8n y Qdrant. La colección se crea con `size: 768`. Cambiar modelo o dimensión obliga a recrear la colección y reindexar. |
 | ADR-07 | **Doble filtro de fuentes** | n8n filtra `activo = true` en Qdrant **y** Express verifica en MySQL que cada fuente exista, esté `Activo` y `verificado = 1`. Si no queda ninguna → `Sin resultados`. |
 | ADR-08 | **Compuerta anti-alucinación** | Si ningún resultado supera el umbral, n8n responde `Sin resultados` **sin llamar al LLM**. Si el LLM responde `SIN_INFORMACION` o cita ids no recuperados, se descartan. |
-| ADR-10 | **Dos entornos**: local (Docker Compose) y producción (Vercel + Aiven MySQL Developer + n8n del repo base del profe con ngrok) | El profe abre la app con un link; detalle en [DESPLIEGUE.md](DESPLIEGUE.md). |
+| ADR-10 | **Dos entornos**: local (Docker Compose) y producción (servidor propio con Docker Compose, Caddy, MySQL, Qdrant y n8n, publicado con Cloudflare y Tailscale) | El profe abre la app con un link; detalle en [DESPLIEGUE.md](DESPLIEGUE.md). |
 | ADR-09 | **La consulta siempre queda registrada** | Express crea `consultas_ia` en `Pendiente` antes de llamar a n8n y la cierra en `Respondida`, `Sin resultados` o `Error`. Nunca queda en `Pendiente` (timeout → `Error`). |
 
 ## 3. Secuencia RF04/RF05/RF08 (asistencia inteligente)
