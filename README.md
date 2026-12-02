@@ -66,7 +66,7 @@ Diagramas: [arquitectura](docs/diagramas/arquitectura.png) · [entidad-relación
 | Autorización | `requireAuth` (401) y `requireAdmin` (403). USUARIO solo ve, edita y consulta sus tickets y solo puede enviarlos a soporte; ADMIN mueve el kanban y gestiona usuarios (`/api/admin/*`). Con `AUTH_ENABLED=false` la app funciona en modo abierto (se avisa al arrancar en producción). |
 | Entrada | `express-validator` en cada ruta; descripción vacía nunca llega a n8n (prueba P07). |
 | Base de datos | Consultas 100 % parametrizadas con `?`; SSL con certificado `DB_CA` hacia Aiven. |
-| HTTP | `helmet`, CORS por lista blanca (`CORS_ORIGIN`, con credenciales) y `express-rate-limit` (300 solicitudes / 15 min en `/api`, 30 en el asistente, 10 intentos fallidos en login). |
+| HTTP | `helmet`, CORS por lista blanca (`CORS_ORIGIN`, con credenciales) y `express-rate-limit` (por IP cada 15 min: 1000 solicitudes en `/api`, 60 en el asistente y 30 intentos fallidos de login; se ajustan con `RATE_LIMIT_API_MAX`, `RATE_LIMIT_ASISTENCIA_MAX` y `RATE_LIMIT_LOGIN_MAX`). |
 | Secretos | Solo en variables de entorno (Vercel / `.env` ignorado). En producción el backend **no arranca** si falta `JWT_SECRET` o es el de ejemplo. n8n valida la cabecera secreta de los webhooks. `package-lock.json` se versiona para instalaciones reproducibles (`npm ci`). |
 
 ## 4. Requerimientos → dónde se implementan

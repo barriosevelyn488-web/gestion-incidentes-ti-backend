@@ -4,7 +4,7 @@ import { config } from '../config/config.js';
 
 export const apiRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  max: config.limites.apiMax,
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => config.nodeEnv === 'test',
@@ -18,13 +18,11 @@ export const apiRateLimit = rateLimit({
   },
 });
 
-/**
- * Freno a la fuerza bruta en login y registro: 10 intentos fallidos por IP cada 15 minutos.
- * Los inicios de sesión correctos no cuentan.
- */
+// Freno a la fuerza bruta en login y registro: intentos fallidos por IP cada 15 minutos.
+// Los inicios de sesión correctos no cuentan.
 export const loginRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: config.limites.loginMax,
   skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
@@ -41,7 +39,7 @@ export const loginRateLimit = rateLimit({
 
 export const asistenciaRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 30,
+  max: config.limites.asistenciaMax,
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => config.nodeEnv === 'test',
