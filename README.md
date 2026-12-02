@@ -56,7 +56,7 @@ flowchart TD
 
 En Vercel el frontend reenvía `/api/*` al backend (`vercel.json`), así la cookie de sesión viaja en el mismo dominio.
 
-Diagramas: [arquitectura](docs/diagramas/arquitectura.png) · [entidad-relación](docs/diagramas/er.png) (fuentes `.mmd` en la misma carpeta) · secuencias del asistente, la indexación y el login, y ciclo de vida del ticket en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+Diagramas: [arquitectura](docs/diagramas/arquitectura.png) · [entidad-relación](docs/diagramas/er.png) · [modelo EER estilo Workbench con columnas, tipos y llaves](docs/diagramas/er_workbench.png) (fuentes `.mmd` en la misma carpeta) · secuencias del asistente, la indexación y el login, y ciclo de vida del ticket en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ## 3. Seguridad
 
