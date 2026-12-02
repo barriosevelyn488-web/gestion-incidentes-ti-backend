@@ -14,6 +14,13 @@ export function errorHandler(error, req, res, next) {
     });
   }
 
+  if (error?.type === 'entity.too.large') {
+    return res.status(413).json({
+      ok: false,
+      error: { code: 'PAYLOAD_TOO_LARGE', message: 'El cuerpo enviado es demasiado grande', details: [] },
+    });
+  }
+
   if (error instanceof AppError) {
     return res.status(error.status).json({
       ok: false,

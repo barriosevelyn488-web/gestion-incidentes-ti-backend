@@ -79,6 +79,10 @@ export const validarCrearIncidente = [
     .isLength({ min: 1, max: 5000 })
     .withMessage('La descripción no puede estar vacía y acepta hasta 5000 caracteres'),
   body('categoria_id')
+    .not()
+    .isArray()
+    .withMessage('categoria_id debe ser un entero positivo')
+    .bail()
     .isInt({ min: 1 })
     .withMessage('categoria_id debe ser un entero positivo')
     .toInt(),
@@ -91,6 +95,9 @@ export const validarCrearIncidente = [
   body('usuario_id')
     .custom((valor, { req }) => {
       if (req.user?.rol === 'USUARIO') return true;
+      if (typeof valor !== 'number' && typeof valor !== 'string') {
+        throw new Error('usuario_id debe ser un entero positivo');
+      }
       const num = Number(valor);
       if (!Number.isInteger(num) || num < 1) {
         throw new Error('usuario_id debe ser un entero positivo');

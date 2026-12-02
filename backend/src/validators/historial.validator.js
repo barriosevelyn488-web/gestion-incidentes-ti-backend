@@ -19,6 +19,11 @@ export const validarIdParam = [
 export const validarCalificacionRespuesta = [
   ...validarIdParam,
   body('puntuacion')
+    .isInt({ min: 1, max: 5, allow_leading_zeroes: false })
+    .bail()
+    .custom((valor) => typeof valor === 'number')
+    .withMessage('La puntuación debe ser un número entero entre 1 y 5')
+    .bail()
     .isInt({ min: 1, max: 5 })
     .withMessage('La puntuación debe ser un número entero entre 1 y 5')
     .toInt(),
