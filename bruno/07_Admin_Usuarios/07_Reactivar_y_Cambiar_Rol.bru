@@ -1,0 +1,22 @@
+meta {
+  name: Reactivar_y_Cambiar_Rol
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/admin/usuarios/{{usuarioNuevoId}}
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "activo": true,
+  "rol": "ADMIN"
+}
+}
+
+docs {
+  Reactiva y promueve a ADMIN.
+}

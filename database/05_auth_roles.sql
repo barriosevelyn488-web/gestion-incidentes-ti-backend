@@ -2,6 +2,8 @@
 -- Migración aditiva para autenticación JWT + Roles (ADMIN / USUARIO)
 -- Segura sobre MySQL 8 local y Aiven (solo tabla usuarios de gestion_incidentes_ti)
 
+-- Cliente en UTF-8: sin esto, Docker carga 'Crítica', 'En revisión', etc. con otra codificación.
+SET NAMES utf8mb4;
 USE gestion_incidentes_ti;
 
 ALTER TABLE usuarios

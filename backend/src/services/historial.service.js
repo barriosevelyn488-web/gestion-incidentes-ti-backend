@@ -17,6 +17,14 @@ export class HistorialService extends BaseService {
     this.calificacionModel = calificacionModel;
   }
 
+  /** Consultas al asistente de todos los tickets: USUARIO ve las suyas; ADMIN, todas. */
+  async listarHistorial(query = {}, usuarioActual = null) {
+    const limite = Math.min(Math.max(Number(query.limit) || 50, 1), 100);
+    const usuarioId =
+      config.auth.enabled && usuarioActual?.rol === 'USUARIO' ? Number(usuarioActual.id) : null;
+    return this.consultaModel.listarHistorial({ usuarioId, limit: limite });
+  }
+
   async listarPorIncidente(incidenteId, usuarioActual = null) {
     const idNum = Number(incidenteId);
     const incidente = await this.incidenteModel.buscarPorId(idNum);

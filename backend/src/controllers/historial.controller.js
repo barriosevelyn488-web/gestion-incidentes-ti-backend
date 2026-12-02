@@ -8,6 +8,15 @@ export class HistorialController extends BaseController {
     this.historialService = historialService;
   }
 
+  getHistorial = async (req, res, next) => {
+    try {
+      const lista = await this.historialService.listarHistorial(req.query, req.user);
+      return this.sendSuccess(res, lista);
+    } catch (error) {
+      this.handleError(next, error);
+    }
+  };
+
   getHistorialIncidente = async (req, res, next) => {
     try {
       const lista = await this.historialService.listarPorIncidente(req.params.id, req.user);

@@ -55,12 +55,14 @@ Todo junto (lo que usaría un evaluador): `docker compose up -d --build` en este
 | n8n → Gemini | Credencial *Header Auth* `x-goog-api-key` | clave | clave |
 | n8n publica sus webhooks | `WEBHOOK_URL` (repo del profe) | `http://localhost:5678/` | `https://<dominio>.ngrok-free.app/` |
 
+| Sesión y roles | `AUTH_ENABLED`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `NODE_ENV` | `AUTH_ENABLED=true`, secreto local | `AUTH_ENABLED=true`, `JWT_SECRET` propio y largo, `NODE_ENV=production` (sin `JWT_SECRET` válido el backend **no arranca**) |
+
 ```js
 // frontend/js/config.js — elige la API según dónde se abre la página
 const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
-export const API_BASE_URL = enLocal
-  ? 'http://localhost:3000/api'
-  : 'https://gestion-incidentes-ti-backend.vercel.app/api';
+export const API_BASE_URL = !enLocal
+  ? '/api' // Vercel: vercel.json reenvía /api al backend (misma cookie, mismo dominio)
+  : location.port === '8080' ? 'http://localhost:3000/api' : 'https://gestion-incidentes-ti-backend.vercel.app/api';
 export const USE_MOCKS = false;
 ```
 
@@ -70,7 +72,7 @@ export const USE_MOCKS = false;
 1. https://console.aiven.io → **Create service** → MySQL → plan **Developer** → región cercana (us-east).
 2. En *Overview* copiar **Host, Port, User, Password** y descargar **CA certificate**.
 3. MySQL Workbench → nueva conexión con esos datos → pestaña **SSL**: *Use SSL = Require*, *SSL CA File* = el certificado.
-4. Ejecutar `database/01_schema.sql` → `02` → `03` → `04` (el `01` empieza con `CREATE DATABASE IF NOT EXISTS gestion_incidentes_ti; USE gestion_incidentes_ti;`).
+4. Ejecutar `database/01_schema.sql` → `02` → `03` → `04` → `05_auth_roles.sql` → `06_tickets_kanban.sql` (cada uno empieza con `SET NAMES utf8mb4;`). Si la base **ya existía** con datos, ejecutar **solo** los que falten, una vez (hoy: `06_tickets_kanban.sql`). Sin el `06`, registrar tickets falla porque no existen `incidente_eventos` ni `enviado_soporte_en`.
 5. Verificar con `database/verificacion/conteos.sql`.
 
 ### 4.2 n8n + Qdrant + ngrok (Majo · T53)
@@ -108,11 +110,11 @@ Evidencia: [pruebas/T53_n8n_ngrok.txt](pruebas/T53_n8n_ngrok.txt).
 
 ### 4.3 Backend en Vercel (Evelyn · T54)
 1. https://vercel.com → **Add New → Project** → importar `gestion-incidentes-ti-backend` → **Root Directory: `backend`**.
-2. `backend/src/index.js` exporta la app (`export default app`) y `backend/vercel.json` fija la duración máxima:
+2. `backend/src/app.js` exporta la app (`export default app`) y `backend/vercel.json` fija la duración máxima e incluye el `openapi.yaml`:
    ```json
-   { "functions": { "src/index.js": { "maxDuration": 60 } } }
+   { "functions": { "src/app.js": { "maxDuration": 60, "includeFiles": "src/docs/**" } } }
    ```
-3. *Settings → Environment Variables*: las mismas del `.env` con valores de producción (`DB_SSL=true`, `DB_CA` = texto del certificado, `N8N_BASE_URL` = dominio ngrok, `CORS_ORIGIN` con el dominio del frontend).
+3. *Settings → Environment Variables*: las mismas del `.env` con valores de producción (`DB_SSL=true`, `DB_CA` = texto del certificado, `N8N_BASE_URL` = dominio ngrok, `CORS_ORIGIN` con el dominio del frontend, `AUTH_ENABLED=true`, `JWT_SECRET` propio, `NODE_ENV=production`).
 4. **Deploy** → probar `https://…vercel.app/api/health` y `https://…vercel.app/api/docs`.
 
 ### 4.4 Frontend en Vercel (Allison · T55)
@@ -132,16 +134,18 @@ Evidencia: [pruebas/T53_n8n_ngrok.txt](pruebas/T53_n8n_ngrok.txt).
 | ngrok muestra una página de aviso | El cliente n8n envía el header `ngrok-skip-browser-warning: true` |
 | Rate limit / IP detrás de Vercel | `app.set('trust proxy', 1)` en `app.js` |
 | Conexiones MySQL en serverless | `connectionLimit: 5` en el pool |
-| Certificado de Aiven en una variable | Guardarlo con `\n` y en `config/env.js` hacer `.replace(/\\n/g, '\n')` |
+| Certificado de Aiven en una variable | Guardarlo con `\n` y en `config/config.js` se hace `.replace(/\\n/g, '\n')` |
 | Swagger en Vercel | Cargar CSS/JS de Swagger UI desde CDN (`customCssUrl`, `customJs`) y servir `src/docs/openapi.yaml` con una ruta que lo lea con `fs` |
 | Timeout del asistente | `N8N_TIMEOUT_MS=30000` < `maxDuration` 60 s de Vercel |
 | Secretos | Solo en *Environment Variables* de Vercel, `.env` local y credenciales de n8n. Nunca en Git |
-| Despliegue automático | Cada merge a `main` redepliega; cada rama tiene link de vista previa. Desplegar desde el Día 2 |
+| Despliegue automático | Cada merge a `main` redepliega el frontend en Vercel y, con el runner propio (`.github/workflows/desplegar.yml`), ambos repos en el servidor de Majo. Antes de mergear a `main` con cambios de base de datos, aplicar la migración en la base de ese entorno |
+| Orden con una migración nueva | 1) ejecutar el `.sql` en la base · 2) desplegar el backend · 3) desplegar el frontend |
 
 ## 6. Checklist del día de la demo
 - [ ] PC de n8n encendida: `docker compose --profile tunnel ps` → n8n, postgres, qdrant y ngrok arriba
 - [ ] `https://<dominio>.ngrok-free.app` abre n8n y los 2 workflows están **activos**
 - [ ] `…/api/health` responde `db: up` en Vercel
+- [ ] Login con la cuenta ADMIN abre el Radar y la USUARIO abre Mis tickets; `/api/auth/me` devuelve `authEnabled: true`
 - [ ] Frontend en Vercel carga el dashboard con datos de Aiven
 - [ ] Prueba 1 en línea responde `Respondida`
 - [ ] Plan B: video/capturas de las 10 pruebas en `docs/pruebas/`

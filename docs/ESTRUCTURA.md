@@ -10,147 +10,145 @@ gestion-incidentes-ti-backend/
 ├─ backend/
 │  ├─ src/
 │  │  ├─ clients/
-│  │  │  └─ n8n.client.js                        [E] fetch a n8n con timeout (AbortController) y x-webhook-secret
+│  │  │  └─ n8n.client.js                      [E] fetch a n8n con timeout (AbortController) y x-webhook-secret
 │  │  ├─ config/
-│  │  │  ├─ db.js                                [E] Pool mysql2/promise (Singleton) + helper de transacción
-│  │  │  ├─ env.js                               [E] Lee .env con dotenv, valida y exporta la configuración
-│  │  │  └─ swagger.js                           [E] Sirve src/docs/openapi.yaml con swagger-ui-express en /api/docs
+│  │  │  ├─ config.js                          [E] Lee .env (dotenv), exporta la configuración y revisarConfiguracion() para producción
+│  │  │  ├─ Database.js                        [E] Singleton del pool mysql2/promise + transaction(callback)
+│  │  │  ├─ db.js                              [E] Exporta la instancia única de Database
+│  │  │  └─ swagger.js                         [E] Sirve src/docs/openapi.yaml con swagger-ui-express en /api/docs
 │  │  ├─ controllers/
-│  │  │  ├─ analitica.controller.js              [E] Ind 1, 2, 4, 7 y resumen
-│  │  │  ├─ articulos.controller.js              [M] Recibe req → service → responde
-│  │  │  ├─ asistencia.controller.js             [E] Recibe req → orquestador → 201
-│  │  │  ├─ catalogos.controller.js              [E] Recibe req → service → responde
-│  │  │  ├─ historial.controller.js              [E] Recibe req → service → responde
-│  │  │  ├─ incidentes.controller.js             [E] Recibe req → service → responde
-│  │  │  └─ tendencias.controller.js             [M] Ind 3, 5 y 6
+│  │  │  ├─ analitica.controller.js            [E] Ind 1, 2, 4, 7 y resumen
+│  │  │  ├─ articulos.controller.js            [M] Recibe req → service → responde
+│  │  │  ├─ asistencia.controller.js           [E] Recibe req → orquestador → 201
+│  │  │  ├─ auth.controller.js                 [E] Login, registro, logout y /me (cookie httpOnly)
+│  │  │  ├─ base.controller.js                 [E] Clase base: sendSuccess, sendCreated, handleError
+│  │  │  ├─ catalogos.controller.js            [E] Recibe req → service → responde
+│  │  │  ├─ historial.controller.js            [E] Recibe req → service → responde
+│  │  │  ├─ incidentes.controller.js           [E] Recibe req → service → responde
+│  │  │  ├─ tendencias.controller.js           [M] Ind 3, 5 y 6
+│  │  │  └─ usuarios.controller.js             [E] Gestión de usuarios del admin
 │  │  ├─ docs/
-│  │  │  └─ openapi.yaml                         [E+M] Swagger: contrato interactivo (cada una documenta sus endpoints)
+│  │  │  └─ openapi.yaml                       [E+M] Swagger: contrato interactivo (cada una documenta sus endpoints)
+│  │  ├─ entities/                             [E+M] Clases de dominio (BaseEntity, Incidente, Usuario, Articulo, Categoria, SerieTemporal)
 │  │  ├─ middlewares/
-│  │  │  ├─ errorHandler.js                      [E] Responde TODOS los errores con el mismo JSON
-│  │  │  ├─ notFound.js                          [E] 404 para rutas que no existen
-│  │  │  └─ validate.js                          [E] Junta errores de express-validator → 400
+│  │  │  ├─ auth.js                            [E] requireAuth: lee el JWT (cookie o Bearer), solo HS256 → req.user
+│  │  │  ├─ errorHandler.js                    [E] Responde TODOS los errores con el mismo JSON
+│  │  │  ├─ notFound.js                        [E] 404 para rutas que no existen
+│  │  │  ├─ rateLimit.js                       [E] Límites: 300 en /api, 30 en el asistente, 10 intentos fallidos de login
+│  │  │  ├─ roles.js                           [E] requireRole / requireAdmin → 403
+│  │  │  └─ validate.js                        [E] Junta errores de express-validator → 400
 │  │  ├─ models/
-│  │  │  ├─ analitica.model.js                   [E] SQL de Ind 1, 2, 4, 7
-│  │  │  ├─ articulo.model.js                    [M] SQL de artículos + validar fuentes activas
-│  │  │  ├─ calificacion.model.js                [E] SQL de calificaciones
-│  │  │  ├─ categoria.model.js                   [E] SQL de categorías
-│  │  │  ├─ consulta.model.js                    [E] SQL de consultas_ia
-│  │  │  ├─ incidente.model.js                   [E] SQL de incidentes (filtros, paginación, estado)
-│  │  │  ├─ respuesta.model.js                   [E] SQL de respuestas_ia y fuentes_respuesta
-│  │  │  ├─ tendencias.model.js                  [M] SQL de Ind 3, 5, 6
-│  │  │  └─ usuario.model.js                     [E] SQL de usuarios
+│  │  │  ├─ analitica.model.js                 [E] SQL de Ind 1, 2, 4, 7
+│  │  │  ├─ articulo.model.js                  [M] SQL de artículos + validar fuentes activas
+│  │  │  ├─ base.model.js                      [E] Clase base: query(sql, params, conexion) y transaction
+│  │  │  ├─ calificacion.model.js              [E] SQL de calificaciones
+│  │  │  ├─ categoria.model.js                 [E] SQL de categorías
+│  │  │  ├─ consulta.model.js                  [E] SQL de consultas_ia
+│  │  │  ├─ evento.model.js                    [E] SQL de incidente_eventos (historial del ticket)
+│  │  │  ├─ incidente.model.js                 [E] SQL de incidentes (filtros, paginación, estado)
+│  │  │  ├─ respuesta.model.js                 [E] SQL de respuestas_ia y fuentes_respuesta
+│  │  │  ├─ tendencias.model.js                [M] SQL de Ind 3, 5, 6
+│  │  │  └─ usuario.model.js                   [E] SQL de usuarios
 │  │  ├─ routes/
-│  │  │  ├─ analitica.routes.js                  [E] /analitica: resumen, periodo, categoría, tasa, prioridad
-│  │  │  ├─ articulos.routes.js                  [M] CRUD de artículos, estado y reindexar (RF02/RF03)
-│  │  │  ├─ asistencia.routes.js                 [E] POST /incidentes/:id/asistencia (RF04/RF05)
-│  │  │  ├─ catalogos.routes.js                  [E] GET /categorias, GET /usuarios
-│  │  │  ├─ health.routes.js                     [E] GET /health
-│  │  │  ├─ historial.routes.js                  [E] Historial de consultas y calificación (RF08)
-│  │  │  ├─ incidentes.routes.js                 [E] CRUD de incidentes y cambio de estado (RF01)
-│  │  │  ├─ index.js                             [E] Junta todas las rutas bajo /api
-│  │  │  └─ tendencias.routes.js                 [M] /analitica: tendencia, tiempo, recurrente
+│  │  │  ├─ admin.routes.js                    [E] /admin/usuarios: listar, crear, editar, eliminar (solo ADMIN)
+│  │  │  ├─ analitica.routes.js                [E] /analitica: resumen, periodo, categoría, tasa, prioridad
+│  │  │  ├─ articulos.routes.js                [M] CRUD de artículos, estado y reindexar (RF02/RF03)
+│  │  │  ├─ asistencia.routes.js               [E] POST /incidentes/:id/asistencia (RF04/RF05)
+│  │  │  ├─ auth.routes.js                     [E] /auth: login, register, logout, me
+│  │  │  ├─ catalogos.routes.js                [E] GET /categorias, GET /usuarios
+│  │  │  ├─ health.routes.js                   [E] GET /health
+│  │  │  ├─ historial.routes.js                [E] Historial de consultas y calificación (RF08)
+│  │  │  ├─ incidentes.routes.js               [E] CRUD de incidentes y cambio de estado (RF01)
+│  │  │  ├─ index.js                           [E] export default app: entrada que usa Vercel
+│  │  │  └─ tendencias.routes.js               [M] /analitica: tendencia, tiempo, recurrente
 │  │  ├─ services/
-│  │  │  ├─ analitica.service.js                 [E] Ind 1, 2, 4, 7 y resumen (convierte DECIMAL a number)
-│  │  │  ├─ articulos.service.js                 [M] Reglas del artículo + llama a indexacion.service
-│  │  │  ├─ asistencia.service.js                [E] ORQUESTADOR RAG: valida, n8n, fuentes, transacción
-│  │  │  ├─ catalogos.service.js                 [E] Lectura de catálogos
-│  │  │  ├─ historial.service.js                 [E] Historial completo y calificación (409 si ya existe)
-│  │  │  ├─ incidentes.service.js                [E] Reglas: FKs existen, fecha_resolucion coherente
-│  │  │  ├─ indexacion.service.js                [M] Arma el lote para kb-index y guarda indexado_en
-│  │  │  └─ tendencias.service.js                [M] Ind 3, 5 y 6
+│  │  │  ├─ analitica.service.js               [E] Ind 1, 2, 4, 7 y resumen (convierte DECIMAL a number)
+│  │  │  ├─ articulos.service.js               [M] Reglas del artículo + llama a indexacion.service
+│  │  │  ├─ asistencia.service.js              [E] ORQUESTADOR RAG: valida, n8n, fuentes, transacción
+│  │  │  ├─ auth.service.js                    [E] bcrypt + firma JWT HS256 + bloqueo de cuentas desactivadas
+│  │  │  ├─ base.service.js                    [E] Clase base: crearError(status, code, message)
+│  │  │  ├─ catalogos.service.js               [E] Lectura de catálogos
+│  │  │  ├─ historial.service.js               [E] Historial completo y calificación (409 si ya existe)
+│  │  │  ├─ incidentes.service.js              [E] Reglas: FKs existen, fecha_resolucion coherente
+│  │  │  ├─ indexacion.service.js              [M] Arma el lote para kb-index y guarda indexado_en
+│  │  │  ├─ tendencias.service.js              [M] Ind 3, 5 y 6
+│  │  │  └─ usuarios.service.js                [E] Reglas de usuarios: correo único, sin auto-bloqueo, borrar solo sin tickets
 │  │  ├─ utils/
-│  │  │  ├─ AppError.js                          [E] Error con código HTTP: new AppError(404, 'NOT_FOUND', 'No existe')
-│  │  │  ├─ filtros.js                           [E] Convierte query → [fecha_inicio, fecha_fin, categoria_id, prioridad]
-│  │  │  ├─ paginacion.js                        [E] page / limit (máx 100) → offset
-│  │  │  └─ response.js                          [E] ok(res, data, meta) y forma única de respuesta
+│  │  │  ├─ AppError.js                        [E] Error con código HTTP: new AppError(404, 'NOT_FOUND', 'No existe')
+│  │  │  ├─ filtros.js                         [E] Convierte query → [fecha_inicio, fecha_fin, categoria_id, prioridad]
+│  │  │  ├─ paginacion.js                      [E] page / limit (máx 100) → offset
+│  │  │  ├─ response.js                        [E] ok(res, data, meta) y forma única de respuesta
+│  │  │  └─ transiciones.js                    [E] Tabla de estados del ticket por rol (enviar a soporte, kanban)
 │  │  ├─ validators/
-│  │  │  ├─ analitica.validator.js               [E] Fechas, categoría y prioridad de los filtros
-│  │  │  ├─ articulos.validator.js               [M] Reglas de los campos del artículo
-│  │  │  ├─ asistencia.validator.js              [E] Pregunta opcional; bloquea solo-espacios
-│  │  │  ├─ historial.validator.js               [E] Puntuación entero 1-5, comentario ≤ 500
-│  │  │  └─ incidentes.validator.js              [E] Reglas de título, descripción, prioridad, estado, ids
-│  │  ├─ app.js                                  [E] Arma Express: helmet, cors, json, rutas, Swagger, 404 y errores
-│  │  ├─ index.js                                [E] export default app: entrada que usa Vercel
-│  │  └─ server.js                               [E] app.listen: arranca el servidor (solo local)
-│  ├─ Dockerfile                                 [E] Imagen node:22-alpine del API
-│  ├─ package.json                               [E] "type": "module", scripts dev/start y dependencias
-│  └─ vercel.json                                [E] maxDuration 60 s de la función
+│  │  │  ├─ analitica.validator.js             [E] Fechas, categoría y prioridad de los filtros
+│  │  │  ├─ articulos.validator.js             [M] Reglas de los campos del artículo
+│  │  │  ├─ asistencia.validator.js            [E] Pregunta opcional; bloquea solo-espacios
+│  │  │  ├─ auth.validator.js                  [E] Correo, contraseña, nombre y área
+│  │  │  ├─ historial.validator.js             [E] Puntuación entero 1-5, comentario ≤ 500
+│  │  │  ├─ incidentes.validator.js            [E] Reglas de título, descripción, prioridad, estado, ids
+│  │  │  ├─ tendencias.validator.js            [M] Filtros de los indicadores 3, 5 y 6
+│  │  │  └─ usuarios.validator.js              [E] Filtros, alta y edición de usuarios
+│  │  ├─ app.js                                [E] Arma Express: helmet, cors, json, rutas, Swagger, 404 y errores
+│  │  ├─ index.js                              [E] export default app: entrada que usa Vercel
+│  │  └─ server.js                             [E] app.listen: arranca el servidor (solo local)
+│  ├─ tests/                                   [E+M] Pruebas node:test con modelos falsos (npm test)
+│  ├─ Dockerfile                               [E] Imagen node:22-alpine del API
+│  ├─ package-lock.json                        [E] Versiones exactas para npm ci
+│  ├─ package.json                             [E] "type": "module", scripts dev/start y dependencias
+│  └─ vercel.json                              [E] maxDuration 60 s de la función
 ├─ database/
 │  ├─ analitica/
-│  │  ├─ ind1_total_periodo.sql                  [E] Ind 1
-│  │  ├─ ind2_por_categoria.sql                  [E] Ind 2
-│  │  ├─ ind3_tendencia.sql                      [M] Ind 3
-│  │  ├─ ind4_tasa_resolucion.sql                [E] Ind 4
-│  │  ├─ ind5_tiempo_resolucion.sql              [M] Ind 5
-│  │  ├─ ind6_categoria_recurrente.sql           [M] Ind 6
-│  │  └─ ind7_por_prioridad.sql                  [E] Ind 7
+│  │  ├─ ind1_total_periodo.sql                [E] Ind 1
+│  │  ├─ ind2_por_categoria.sql                [E] Ind 2
+│  │  ├─ ind3_tendencia.sql                    [M] Ind 3
+│  │  ├─ ind4_tasa_resolucion.sql              [E] Ind 4
+│  │  ├─ ind5_tiempo_resolucion.sql            [M] Ind 5
+│  │  ├─ ind6_categoria_recurrente.sql         [M] Ind 6
+│  │  └─ ind7_por_prioridad.sql                [E] Ind 7
 │  ├─ scripts/
-│  │  └─ generar_incidentes.js                   [M] Genera 04_seed_incidentes.sql (reproducible)
+│  │  ├─ lib/                                  [M] Clases del generador de la semilla
+│  │  └─ generar_incidentes.js                 [M] Genera 04_seed_incidentes.sql (reproducible)
 │  ├─ verificacion/
-│  │  └─ conteos.sql                             [M] Conteos y coherencia de la semilla
-│  ├─ 01_schema.sql                              [E] 8 tablas con FK, CHECK, UNIQUE e índices
-│  ├─ 02_seed_catalogos.sql                      [M] 10 usuarios y 5 categorías
-│  ├─ 03_seed_articulos.sql                      [M] 25 artículos técnicos
-│  └─ 04_seed_incidentes.sql                     [M] 150 incidentes coherentes
+│  │  └─ conteos.sql                           [M] Conteos y coherencia de la semilla
+│  ├─ 01_schema.sql                            [E] 8 tablas base con FK, CHECK, UNIQUE e índices (la 9.ª, incidente_eventos, la crea 06)
+│  ├─ 02_seed_catalogos.sql                    [M] 10 usuarios y 5 categorías
+│  ├─ 03_seed_articulos.sql                    [M] 25 artículos técnicos
+│  ├─ 04_seed_incidentes.sql                   [M] 150 incidentes coherentes
+│  ├─ 05_auth_roles.sql                        [E] password_hash y rol en usuarios; cuentas demo
+│  ├─ 06_tickets_kanban.sql                    [E] Estados En revisión/Demorado, enviado_soporte_en, usuarios.activo, incidente_eventos
+│  └─ README.md                                [Todas] Guía principal del repositorio
 ├─ docs/
-│  ├─ diagramas/                                 [E] er.png, arquitectura.png (+ Mermaid en los .md)
-│  ├─ postman/                                   [E] Colección Postman exportada
-│  ├─ presentacion/                              [A] Presentación final
-│  ├─ pruebas/                                   [Todas] Capturas PXX_*.png
-│  ├─ ANALITICA.md                               [E+M] 7 indicadores y patrón de filtros
-│  ├─ ARQUITECTURA.md                            [E] Componentes, capas, decisiones, secuencias
-│  ├─ CONTRATOS_API.md                           [E] Contrato REST explicado con ejemplos
-│  ├─ CONTRATOS_N8N.md                           [M] Webhooks, Gemini y Qdrant
-│  ├─ DATOS_SEMILLA.md                           [M] Reglas de los datos iniciales
-│  ├─ DESPLIEGUE.md                              [E] Local y producción: Aiven, Vercel, n8n + ngrok
-│  ├─ EVALUACION_RAG.md                          [M] Tabla de scores y justificación del umbral
-│  ├─ INFORME_ANALITICA.md                       [E+M] Informe con ≥ 3 conclusiones
-│  ├─ MODELO_DATOS.md                            [E] 8 tablas, reglas e índices
-│  └─ PRUEBAS.md                                 [Todas] 10 pruebas con evidencia
+│  ├─ diagramas/                               [E] er.mmd/png, arquitectura.mmd/png (fuentes Mermaid + imágenes)
+│  ├─ ANALITICA.md                             [E+M] 7 indicadores y patrón de filtros
+│  ├─ ARQUITECTURA.md                          [E] Componentes, capas, decisiones, secuencias
+│  ├─ CONTRATOS_API.md                         [E] Contrato REST explicado con ejemplos
+│  ├─ CONTRATOS_N8N.md                         [M] Webhooks, Gemini y Qdrant
+│  ├─ DATOS_SEMILLA.md                         [M] Reglas de los datos iniciales
+│  ├─ DESPLIEGUE.md                            [E] Local y producción: Aiven, Vercel, n8n + ngrok
+│  ├─ DISENO_TICKETS_KANBAN.md                 [E] Tickets, kanban, radar, historial y gestión de usuarios
+│  ├─ ESTRUCTURA.md                            [E] Este archivo
+│  ├─ EVALUACION_RAG.md                        [M] Tabla de scores y justificación del umbral
+│  ├─ INFORME_ANALITICA.md                     [E+M] Informe con ≥ 3 conclusiones
+│  ├─ MODELO_DATOS.md                          [E] 9 tablas, reglas e índices
+│  ├─ POO_SOLID_ARTICULOS_Y_ANALITICA.md       [M] Clases, herencia y SOLID aplicados
+│  └─ PRUEBAS.md                               [Todas] 10 pruebas con evidencia
 ├─ n8n/
 │  ├─ evaluacion/
-│  │  └─ consultas_eval.json                     [M] 12 consultas para calibrar el umbral
-│  └─ workflows/
-│     ├─ 01_indexacion_kb.json                   [M] Flujo 1 exportado (sin claves)
-│     └─ 02_asistente_rag.json                   [M] Flujo 2 exportado (sin claves)
-├─ .env.example                                  [E] Variables sin valores reales; cada una lo copia a .env
-├─ AI_USAGE.md                                   [Todas] Uso de IA: qué se pidió y qué se decidió
-├─ CHANGELOG.md                                  [E] Qué cambió en cada versión (v0.1.0 … v1.0.0)
-├─ docker-compose.yml                            [E] Levanta mysql, qdrant, n8n, backend y frontend (repo hermano)
-└─ README.md                                     [E] Cómo instalar, arquitectura, endpoints, equipo, capturas
+│  │  └─ consultas_eval.json                   [M] 12 consultas para calibrar el umbral
+│  ├─ workflows/
+│  │  ├─ 01_indexacion_kb.json                 [M] Flujo 1 exportado (sin claves)
+│  │  └─ 02_asistente_rag.json                 [M] Flujo 2 exportado (sin claves)
+│  └─ README.md                                [Todas] Guía principal del repositorio
+├─ .env.example                                [E] Variables sin valores reales; cada una lo copia a .env
+├─ AI_USAGE.md                                 [Todas] Uso de IA: qué se pidió y qué se decidió
+├─ CHANGELOG.md                                [E] Qué cambió en cada versión (v0.1.0 … v1.0.0)
+├─ docker-compose.yml                          [E] Levanta mysql, qdrant, n8n, backend y frontend (repo hermano)
+└─ README.md                                   [Todas] Guía principal del repositorio
 ```
 
 ## 2. Capas del backend
 
-| Capa | Carpeta | Hace | No hace | En palabras sencillas |
-|---|---|---|---|---|
-| routes | `src/routes/` | Asocia método + ruta → validador → controller | Lógica | El **mesero**: recibe el pedido |
-| validators + validate | `src/validators/`, `middlewares/validate.js` | Revisa que los datos tengan sentido (express-validator) → 400 | Acceso a BD | El **portero** |
-| controllers | `src/controllers/` | Lee `req`, llama al service, responde con `utils/response.js` | SQL | Pasa el pedido a la cocina |
-| services | `src/services/` | Reglas de negocio, transacciones, llamadas a n8n (vía `clients/`) | Conocer `req/res` | El **chef** |
-| models | `src/models/` | Solo SQL parametrizado con `?` (patrón Repository) | Reglas de negocio | La **bodega** |
-| clients | `src/clients/` | Hablar con servicios externos (n8n) | Reglas de negocio | El **teléfono** a n8n |
-| middlewares | `src/middlewares/` | 404 y manejo único de errores | — | — |
-| config / utils | `src/config/`, `src/utils/` | .env, pool MySQL, Swagger · AppError, respuesta, filtros, paginación | — | — |
-
-**Flujo de una petición:** `helmet → cors → express.json → route → validator → validate → controller → service (transacción si aplica) → model → MySQL`. Si algo falla en cualquier paso, el error llega a `errorHandler`, que responde con el código HTTP correcto.
-
-**Cada módulo tiene la misma fila de archivos:** `<m>.routes.js → <m>.validator.js → <m>.controller.js → <m>.service.js → <m>.model.js`. Si entiendes uno, entiendes todos.
-
-| Módulo | Dueña | routes | validator | controller | service | model |
-|---|---|---|---|---|---|---|
-| Catálogos | Evelyn | catalogos | — | catalogos | catalogos | usuario, categoria |
-| Incidentes RF01 | Evelyn | incidentes | incidentes | incidentes | incidentes | incidente |
-| Artículos RF02/RF03 | **Majo** | articulos | articulos | articulos | articulos + indexacion | articulo |
-| Asistencia RF04/RF05 | Evelyn | asistencia | asistencia | asistencia | asistencia (+ clients/n8n) | consulta, respuesta, articulo |
-| Historial RF08 | Evelyn | historial | historial | historial | historial | consulta, respuesta, calificacion |
-| Analítica 1·2·4·7 | Evelyn | analitica | analitica | analitica | analitica | analitica |
-| Analítica 3·5·6 | **Majo** | tendencias | analitica | tendencias | tendencias | tendencias |
-
-**Patrones:** Singleton (un solo pool en `config/db.js`), Repository (`models/`), Middleware (cadena de Express), Cliente/Adapter (`clients/n8n.client.js`). **SOLID:** S = cada archivo una tarea; D = los services dependen de los models, no del driver.
-
-**Dependencias del backend:** `express`, `mysql2`, `dotenv`, `cors`, `helmet`, `express-validator`, `swagger-ui-express` · desarrollo: `nodemon` (o `node --watch`).
-
+Las capas, el flujo de una petición, la tabla de módulos, los patrones de diseño y SOLID están en [ARQUITECTURA.md §7](ARQUITECTURA.md#7-backend--capas-y-módulos) (una sola fuente para que no se desactualicen).
 
 ## 3. Tabla de propiedad (para buscar rápido)
 
@@ -168,13 +166,18 @@ gestion-incidentes-ti-backend/
 | `backend/vercel.json` | Evelyn | T54 | maxDuration 60 s de la función |
 | `backend/src/docs/openapi.yaml` | Evelyn + Majo | T03 | Swagger: contrato interactivo (cada una documenta sus endpoints) |
 | `backend/src/app.js` | Evelyn | T09 | Arma Express: helmet, cors, json, rutas, Swagger, 404 y errores |
-| `backend/src/config/env.js` | Evelyn | T09 | Lee .env con dotenv, valida y exporta la configuración |
-| `backend/src/config/db.js` | Evelyn | T09 | Pool mysql2/promise (Singleton) + helper de transacción |
+| `backend/src/config/config.js` | Evelyn | T09 | Lee .env con dotenv, exporta la configuración y la revisa en producción |
+| `backend/src/config/Database.js` + `db.js` | Evelyn | T09 | Pool mysql2/promise (Singleton) + transacción |
 | `backend/src/config/swagger.js` | Evelyn | T37 | Sirve src/docs/openapi.yaml con swagger-ui-express en /api/docs |
 | `backend/src/routes/index.js` | Evelyn | T09 | Junta todas las rutas bajo /api |
 | `backend/src/routes/health.routes.js` | Evelyn | T09 | GET /health |
 | `backend/src/routes/catalogos.routes.js` | Evelyn | T15 | GET /categorias, GET /usuarios |
-| `backend/src/routes/incidentes.routes.js` | Evelyn | T14·T15 | CRUD de incidentes y cambio de estado (RF01) |
+| `backend/src/routes/incidentes.routes.js` | Evelyn | T14·T15 · Tickets | CRUD, cambio de estado por rol, tablero, radar, eventos y comentarios |
+| `backend/src/routes/auth.routes.js` · `controllers/auth.controller.js` · `services/auth.service.js` · `validators/auth.validator.js` | Evelyn | Auth | Login, registro, logout y sesión (JWT HS256 + bcrypt) |
+| `backend/src/routes/admin.routes.js` · `controllers/usuarios.controller.js` · `services/usuarios.service.js` · `validators/usuarios.validator.js` | Evelyn | Tickets | Gestión de usuarios del admin |
+| `backend/src/middlewares/auth.js` · `roles.js` · `rateLimit.js` | Evelyn | Auth | Sesión, roles y límites de peticiones |
+| `backend/src/models/evento.model.js` · `utils/transiciones.js` | Evelyn | Tickets | Historial del ticket y reglas de estado |
+| `backend/tests/*.test.js` | Evelyn + Majo | — | Pruebas `node:test` (npm test) |
 | `backend/src/routes/articulos.routes.js` | Majo | T16·T19 | CRUD de artículos, estado y reindexar (RF02/RF03) |
 | `backend/src/routes/asistencia.routes.js` | Evelyn | T28 | POST /incidentes/:id/asistencia (RF04/RF05) |
 | `backend/src/routes/historial.routes.js` | Evelyn | T29 | Historial de consultas y calificación (RF08) |
@@ -217,7 +220,9 @@ gestion-incidentes-ti-backend/
 | `backend/src/utils/response.js` | Evelyn | T09 | ok(res, data, meta) y forma única de respuesta |
 | `backend/src/utils/filtros.js` | Evelyn | T30 | Convierte query → [fecha_inicio, fecha_fin, categoria_id, prioridad] |
 | `backend/src/utils/paginacion.js` | Evelyn | T14 | page / limit (máx 100) → offset |
-| `database/01_schema.sql` | Evelyn | T06 | 8 tablas con FK, CHECK, UNIQUE e índices |
+| `database/01_schema.sql` | Evelyn | T06 | 8 tablas base con FK, CHECK, UNIQUE e índices |
+| `database/05_auth_roles.sql` | Evelyn | Auth | `password_hash`, `rol` y cuentas demo |
+| `database/06_tickets_kanban.sql` | Evelyn | Tickets | Estados del ticket, `enviado_soporte_en`, `usuarios.activo`, `incidente_eventos` |
 | `database/02_seed_catalogos.sql` | Majo | T07 | 10 usuarios y 5 categorías |
 | `database/03_seed_articulos.sql` | Majo | T07 | 25 artículos técnicos |
 | `database/04_seed_incidentes.sql` | Majo | T08 | 150 incidentes coherentes |
@@ -237,7 +242,8 @@ gestion-incidentes-ti-backend/
 | `docs/CONTRATOS_N8N.md` | Majo | T04 | Webhooks, Gemini y Qdrant |
 | `docs/ARQUITECTURA.md` | Evelyn | T01 | Componentes, capas, decisiones, secuencias |
 | `docs/DESPLIEGUE.md` | Evelyn | T52-T56 | Local y producción: Aiven, Vercel, n8n + ngrok |
-| `docs/MODELO_DATOS.md` | Evelyn | T06 | 8 tablas, reglas e índices |
+| `docs/MODELO_DATOS.md` | Evelyn | T06 | 9 tablas, reglas e índices |
+| `docs/DISENO_TICKETS_KANBAN.md` | Evelyn | Tickets | Diseño de tickets, kanban, radar, historial y usuarios |
 | `docs/DATOS_SEMILLA.md` | Majo | T08 | Reglas de los datos iniciales |
 | `docs/ANALITICA.md` | Evelyn + Majo | T22·T23 | 7 indicadores y patrón de filtros |
 | `docs/EVALUACION_RAG.md` | Majo | T36 | Tabla de scores y justificación del umbral |

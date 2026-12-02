@@ -1,0 +1,22 @@
+meta {
+  name: Login_Usuario
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "correo": "diana.morales@empresa.test",
+  "password": "Soporte2026!"
+}
+}
+
+docs {
+  Sesión USUARIO (Diana Morales). Las peticiones siguientes usan su cookie.
+}

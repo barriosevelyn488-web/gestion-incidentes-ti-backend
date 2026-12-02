@@ -21,7 +21,7 @@ export class AuthService extends BaseService {
         rol: usuario.rol || 'USUARIO',
       },
       config.auth.jwtSecret,
-      { expiresIn: config.auth.expiresIn }
+      { algorithm: config.auth.algoritmo, expiresIn: config.auth.expiresIn }
     );
   }
 
@@ -36,6 +36,11 @@ export class AuthService extends BaseService {
     const coincide = await bcrypt.compare(String(password || ''), usuarioDb.password_hash);
     if (!coincide) {
       throw this.crearError(401, 'UNAUTHENTICATED', 'Correo o contraseña incorrectos');
+    }
+
+    // Se revisa después de la clave para no revelar qué correos existen.
+    if (usuarioDb.activo !== undefined && Number(usuarioDb.activo) === 0) {
+      throw this.crearError(403, 'ACCOUNT_DISABLED', 'Tu cuenta está desactivada; contacta a soporte');
     }
 
     const usuario = {

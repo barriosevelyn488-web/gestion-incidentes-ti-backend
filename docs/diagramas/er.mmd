@@ -7,12 +7,17 @@ erDiagram
   respuestas_ia ||--o{ fuentes_respuesta : cita
   articulos_conocimiento ||--o{ fuentes_respuesta : es_fuente
   respuestas_ia ||--o| calificaciones : recibe
+  incidentes ||--o{ incidente_eventos : historial
+  usuarios |o--o{ incidente_eventos : realiza
 
   usuarios {
     int_unsigned id PK
     varchar nombre
     varchar correo UK
     varchar area
+    varchar password_hash "bcrypt · 05"
+    enum rol "ADMIN | USUARIO · 05"
+    tinyint activo "06"
   }
   categorias {
     int_unsigned id PK
@@ -24,21 +29,32 @@ erDiagram
     varchar titulo
     text descripcion
     int_unsigned categoria_id FK
-    enum prioridad
-    enum estado
+    enum prioridad "Baja | Media | Alta | Critica"
+    enum estado "Abierto | En revision | En proceso | Demorado | Resuelto | Cerrado"
     datetime fecha_creacion
-    datetime fecha_resolucion
+    datetime fecha_resolucion "NULL si no esta resuelto"
+    datetime enviado_soporte_en "NULL = sin enviar · 06"
     int_unsigned usuario_id FK
   }
-  articulos_conocimiento {
+  incidente_eventos {
     int_unsigned id PK
+    int_unsigned incidente_id FK
+    int_unsigned usuario_id FK "NULL en modo abierto"
+    enum tipo "CREADO | EDITADO | ESTADO | COMENTARIO"
+    varchar estado_anterior
+    varchar estado_nuevo
+    varchar comentario
+    datetime fecha
+  }
+  articulos_conocimiento {
+    int_unsigned id PK "= id del punto en Qdrant"
     varchar titulo
     text problema
     text sintomas
     text causa
     text solucion
     int_unsigned categoria_id FK
-    enum estado
+    enum estado "Activo | Borrador | Inactivo"
     tinyint verificado
     datetime indexado_en
   }
@@ -47,7 +63,7 @@ erDiagram
     int_unsigned incidente_id FK
     text pregunta
     datetime fecha_consulta
-    enum estado
+    enum estado "Pendiente | Respondida | Sin resultados | Error"
     varchar detalle_error
   }
   respuestas_ia {
@@ -66,7 +82,7 @@ erDiagram
   calificaciones {
     int_unsigned id PK
     int_unsigned respuesta_id FK "UNIQUE"
-    tinyint puntuacion
+    tinyint puntuacion "1 a 5"
     varchar comentario
     datetime fecha_calificacion
   }
