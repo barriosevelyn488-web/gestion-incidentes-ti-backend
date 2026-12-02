@@ -1,0 +1,3 @@
+POST /api/respuestas/8/calificacion  {"puntuacion":5}
+HTTP 409
+{"ok":false,"error":{"code":"CONFLICT","message":"Esta respuesta ya cuenta con una calificación registrada","details":[]}}
