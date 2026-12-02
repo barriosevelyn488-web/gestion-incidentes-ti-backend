@@ -1,0 +1,21 @@
+meta {
+  name: Marcar_Resuelto_422
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/incidentes/{{ticketId}}/estado
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "estado": "Resuelto"
+}
+}
+
+docs {
+  Esperado 422 INVALID_TRANSITION: el usuario solo envía a soporte; el estado lo actualiza soporte.
+}

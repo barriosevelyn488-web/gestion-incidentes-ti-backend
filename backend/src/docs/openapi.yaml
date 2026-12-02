@@ -13,7 +13,8 @@ info:
     **Autenticación:** controlada por `AUTH_ENABLED`. Con `true`, `POST /auth/login` deja una cookie
     `httpOnly` llamada `token` (JWT, 8 h) que el navegador envía sola; también se acepta
     `Authorization: Bearer <token>`. Rol `USUARIO` solo ve y consulta sus incidentes; rol `ADMIN`
-    (Soporte TI) además gestiona el Kanban de tickets, los usuarios, la base de conocimiento y la analítica.
+    (Soporte TI) además gestiona el Kanban de tickets, los usuarios y la base de conocimiento. La analítica
+    es de solo lectura para cualquier sesión.
     Las reglas de cambio de estado por rol están en `docs/DISENO_TICKETS_KANBAN.md` §6.
     Sin sesión responde `401 UNAUTHENTICATED`; con rol insuficiente, `403 FORBIDDEN`.
 security: []
@@ -179,7 +180,7 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
     put:
       tags: [Tickets y Kanban]
-      summary: Editar ticket (dueño solo si está Abierto; admin siempre)
+      summary: Editar ticket (dueño o admin, en cualquier estado)
       description: Envía al menos un campo. Registra un evento `EDITADO` en el historial.
       parameters: [ { $ref: '#/components/parameters/id' } ]
       requestBody:
@@ -192,11 +193,10 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
-        '409': { description: El dueño intenta editar un ticket que ya no está Abierto, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
         '422': { $ref: '#/components/responses/Error' }
     delete:
       tags: [Tickets y Kanban]
-      summary: Borrar ticket (dueño solo si está Abierto; admin siempre)
+      summary: Borrar ticket (dueño o admin, en cualquier estado)
       description: Las consultas IA y el historial del ticket se borran en cascada.
       parameters: [ { $ref: '#/components/parameters/id' } ]
       responses:
@@ -211,16 +211,16 @@ paths:
                     properties: { data: { type: object, properties: { id: { type: integer }, eliminado: { type: boolean, example: true } } } }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
 
   /incidentes/{id}/estado:
     patch:
       tags: [Tickets y Kanban]
-      summary: Cambiar estado del ticket según el rol (enviar a soporte, mover en el Kanban, cerrar)
+      summary: Cambiar estado según el rol (el usuario envía a soporte; el admin mueve en el Kanban)
       description: |
-        Dueño (USUARIO): `Abierto → En revisión | Resuelto`, `Resuelto → En revisión | Cerrado`.
-        ADMIN: cualquier estado excepto `Abierto`. Resuelto/Cerrado fijan `fecha_resolucion`; volver a
-        un estado no resuelto la deja en `NULL`. Cambio y evento `ESTADO` se guardan en una transacción.
+        Dueño (USUARIO): solo `Abierto → En revisión` (enviar a soporte).
+        ADMIN: `En revisión`, `Demorado` o `Resuelto` (excepto el actual). Entrar a esas columnas fija
+        `enviado_soporte_en`. `Resuelto` fija `fecha_resolucion`; volver a revisión o demorado la deja en `NULL`.
+        Cambio, envío y evento `ESTADO` se guardan en una transacción.
       parameters: [ { $ref: '#/components/parameters/id' } ]
       requestBody:
         required: true
@@ -292,11 +292,10 @@ paths:
   /incidentes/tablero:
     get:
       tags: [Tickets y Kanban]
-      summary: Tablero Kanban agrupado en 5 columnas (USUARIO solo ve los suyos)
+      summary: Tablero Kanban de soporte (3 columnas y KPIs del panel; USUARIO solo ve los suyos)
       description: |
-        Columnas en orden: En revisión, En proceso, En espera, Resuelto, Cerrado. Dentro de cada columna se
-        ordena por prioridad (Crítica primero) y antigüedad. `Cerrado` trae los 20 más recientes; `total`
-        siempre cuenta todos los tickets de la columna.
+        Solo tickets enviados a soporte (`enviado_soporte_en` no nulo). Columnas en orden: En revisión,
+        Demorado, Resuelto; dentro de cada una, prioridad (Crítica primero) y fecha de envío.
       parameters:
         - $ref: '#/components/parameters/categoria_id'
         - $ref: '#/components/parameters/prioridad'
@@ -313,6 +312,14 @@ paths:
                       data:
                         type: object
                         properties:
+                          resumen:
+                            type: object
+                            properties:
+                              enviados_soporte: { type: integer, example: 9 }
+                              en_revision: { type: integer, example: 3 }
+                              demorados: { type: integer, example: 3 }
+                              resueltos: { type: integer, example: 3 }
+                              porcentaje_resueltos: { type: integer, example: 33 }
                           columnas:
                             type: array
                             items:
@@ -435,6 +442,46 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Admin]
+      summary: Eliminar usuario sin tickets (solo ADMIN)
+      description: Si tiene tickets responde `409` y hay que desactivarlo. Un admin no puede eliminarse a sí mismo (`422 SELF_LOCKOUT`).
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200': { description: 'Eliminado: data { id, eliminado: true }' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /consultas:
+    get:
+      tags: [Historial]
+      summary: Historial de asistencias de todos los tickets (USUARIO solo las suyas)
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: De la consulta más reciente a la más antigua
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ok'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            consulta_id: { type: integer }
+                            incidente: { type: object, properties: { id: { type: integer }, titulo: { type: string } } }
+                            pregunta: { type: string }
+                            fecha_consulta: { type: string }
+                            estado: { $ref: '#/components/schemas/EstadoConsulta' }
+                            respuesta_id: { type: integer, nullable: true }
+                            puntuacion: { type: integer, nullable: true, minimum: 1, maximum: 5 }
+        '400': { $ref: '#/components/responses/Error' }
 
   /incidentes/{id}/asistencia:
     post:
@@ -843,7 +890,7 @@ components:
         total: { type: integer, example: 37 }
         totalPages: { type: integer, example: 2 }
     Prioridad: { type: string, enum: [Baja, Media, Alta, Crítica] }
-    EstadoIncidente: { type: string, enum: [Abierto, En revisión, En proceso, En espera, Resuelto, Cerrado] }
+    EstadoIncidente: { type: string, enum: [Abierto, En revisión, En proceso, Demorado, Resuelto, Cerrado] }
     EstadoArticulo: { type: string, enum: [Activo, Borrador, Inactivo] }
     EstadoConsulta: { type: string, enum: [Pendiente, Respondida, Sin resultados, Error] }
     Categoria:
@@ -863,6 +910,8 @@ components:
         estado: { $ref: '#/components/schemas/EstadoIncidente' }
         fecha_creacion: { type: string, example: '2026-11-28T08:15:00' }
         fecha_resolucion: { type: string, nullable: true, example: null }
+        enviado_soporte: { type: boolean, example: false, description: 'false + estado Abierto = "Sin enviar"' }
+        enviado_soporte_en: { type: string, nullable: true, example: null }
         usuario: { type: object, properties: { id: { type: integer }, nombre: { type: string }, area: { type: string } } }
     IncidenteInput:
       type: object

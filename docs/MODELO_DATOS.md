@@ -20,7 +20,7 @@ erDiagram
     usuarios |o--o{ incidente_eventos : "realiza"
 ```
 
-> `05_auth_roles.sql` agrega `usuarios.password_hash` y `usuarios.rol`; `06_tickets_kanban.sql` agrega los estados `En revisión` y `En espera`, `usuarios.activo` y la tabla `incidente_eventos`.
+> `05_auth_roles.sql` agrega `usuarios.password_hash` y `usuarios.rol`; `06_tickets_kanban.sql` agrega los estados `En revisión` y `Demorado`, `incidentes.enviado_soporte_en`, `usuarios.activo` y la tabla `incidente_eventos`.
 
 ## 2. Tablas
 
@@ -50,16 +50,17 @@ erDiagram
 | descripcion | TEXT | NOT NULL |
 | categoria_id | INT UNSIGNED | NOT NULL, FK → categorias(id) ON UPDATE CASCADE ON DELETE RESTRICT |
 | prioridad | ENUM('Baja','Media','Alta','Crítica') | NOT NULL DEFAULT 'Media' |
-| estado | ENUM('Abierto','En revisión','En proceso','En espera','Resuelto','Cerrado') | NOT NULL DEFAULT 'Abierto' (los dos nuevos, migración 06) |
+| estado | ENUM('Abierto','En revisión','En proceso','Demorado','Resuelto','Cerrado') | NOT NULL DEFAULT 'Abierto' (los dos nuevos, migración 06) |
 | fecha_creacion | DATETIME | NOT NULL DEFAULT CURRENT_TIMESTAMP |
 | fecha_resolucion | DATETIME | NULL |
+| enviado_soporte_en | DATETIME | NULL = sin enviar; CHECK ≥ fecha_creacion · migración 06 |
 | usuario_id | INT UNSIGNED | NOT NULL, FK → usuarios(id) ON UPDATE CASCADE ON DELETE RESTRICT |
 
 **CHECK `chk_incidentes_resolucion`** (coherencia de fechas):
 ```sql
 CHECK (
   (estado IN ('Resuelto','Cerrado') AND fecha_resolucion IS NOT NULL AND fecha_resolucion >= fecha_creacion)
-  OR (estado IN ('Abierto','En revisión','En proceso','En espera') AND fecha_resolucion IS NULL)
+  OR (estado IN ('Abierto','En revisión','En proceso','Demorado') AND fecha_resolucion IS NULL)
 )
 ```
 
