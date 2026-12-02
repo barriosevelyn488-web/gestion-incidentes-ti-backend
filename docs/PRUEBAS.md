@@ -7,7 +7,7 @@
 | P01 | Incidente de conectividad a internet con soluciones RAG | RF04-RF05 | Majo | Pendiente |
 | P02 | Error de ejecución en una aplicación | RF04 | Majo | Pendiente |
 | P03 | Incidente sin información en la KB (no inventa) | RF05 | Majo | Pendiente |
-| P04 | Filtro por categoría coincide con la BD | RF01 | Allison | Pendiente (falta captura SQL) |
+| P04 | Filtro por categoría coincide con la BD | RF01 | Allison | Aprobada |
 | P05 | Evolución semanal comprobada con SQL | RF06-RF07 | Evelyn | Pendiente |
 | P06 | Desactivar un artículo y verificar exclusión | RF02-RF03 | Majo | Pendiente |
 | P07 | Descripción vacía no ejecuta el flujo | RF04 | Evelyn | Aprobada |
@@ -51,9 +51,9 @@
 - **Pasos:** UI: filtrar incidentes por Conectividad. Workbench: SELECT COUNT(*) FROM incidentes WHERE categoria_id = X.
 - **Resultado esperado:** Total de la UI (meta.total) = COUNT del SQL.
 - **Evidencia requerida:** Captura UI + captura Workbench lado a lado
-- **Resultado obtenido:** En producción (incidentes-ti.pamcing.me, 01/12/2026), Incidentes filtrado por Conectividad (`categoria_id=3`) muestra **45 incidentes encontrados** (`meta.total = 45`). El Dashboard con el mismo filtro también da 45. Falta la captura de Workbench con `SELECT COUNT(*) FROM incidentes WHERE categoria_id = 3;`.
-- **Evidencias:** `docs/pruebas/P04_interfaz.png`, `P04_dashboard.png`, `P04_api.txt` (falta `P04_workbench.png`)
-- **Estado:** Pendiente (falta captura SQL)
+- **Resultado obtenido:** En producción (incidentes-ti.pamcing.me, 01/12/2026), Incidentes filtrado por Conectividad (`categoria_id=3`) muestra **45 incidentes encontrados** (`meta.total = 45`). El Dashboard con el mismo filtro también da 45. En la base de datos de producción, `SELECT COUNT(*) AS total FROM incidentes WHERE categoria_id = 3;` devuelve **total = 45**: coincide con la interfaz.
+- **Evidencias:** `docs/pruebas/P04_interfaz.png`, `P04_dashboard.png`, `P04_api.txt`, `P04_sql.png` y `P04_lado_a_lado.png` (interfaz y SQL juntas)
+- **Estado:** Aprobada
 
 ## P05 · Evolución semanal comprobada con SQL
 
