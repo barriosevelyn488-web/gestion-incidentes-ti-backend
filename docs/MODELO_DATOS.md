@@ -16,7 +16,11 @@ erDiagram
     respuestas_ia ||--o{ fuentes_respuesta : cita
     articulos_conocimiento ||--o{ fuentes_respuesta : "es fuente"
     respuestas_ia ||--o| calificaciones : recibe
+    incidentes ||--o{ incidente_eventos : "historial"
+    usuarios |o--o{ incidente_eventos : "realiza"
 ```
+
+> `05_auth_roles.sql` agrega `usuarios.password_hash` y `usuarios.rol`; `06_tickets_kanban.sql` agrega los estados `En revisión` y `Demorado`, `incidentes.enviado_soporte_en`, `usuarios.activo` y la tabla `incidente_eventos`.
 
 ## 2. Tablas
 
@@ -27,6 +31,9 @@ erDiagram
 | nombre | VARCHAR(120) | NOT NULL |
 | correo | VARCHAR(150) | NOT NULL, **UNIQUE** |
 | area | VARCHAR(80) | NOT NULL |
+| password_hash | VARCHAR(255) | NULL (bcrypt) · migración 05 |
+| rol | ENUM('ADMIN','USUARIO') | NOT NULL DEFAULT 'USUARIO' · migración 05 |
+| activo | TINYINT(1) | NOT NULL DEFAULT 1, CHECK (0,1) · migración 06 |
 
 ### `categorias`
 | Columna | Tipo | Restricción |
@@ -43,18 +50,33 @@ erDiagram
 | descripcion | TEXT | NOT NULL |
 | categoria_id | INT UNSIGNED | NOT NULL, FK → categorias(id) ON UPDATE CASCADE ON DELETE RESTRICT |
 | prioridad | ENUM('Baja','Media','Alta','Crítica') | NOT NULL DEFAULT 'Media' |
-| estado | ENUM('Abierto','En proceso','Resuelto','Cerrado') | NOT NULL DEFAULT 'Abierto' |
+| estado | ENUM('Abierto','En revisión','En proceso','Demorado','Resuelto','Cerrado') | NOT NULL DEFAULT 'Abierto' (los dos nuevos, migración 06) |
 | fecha_creacion | DATETIME | NOT NULL DEFAULT CURRENT_TIMESTAMP |
 | fecha_resolucion | DATETIME | NULL |
+| enviado_soporte_en | DATETIME | NULL = sin enviar; CHECK ≥ fecha_creacion · migración 06 |
 | usuario_id | INT UNSIGNED | NOT NULL, FK → usuarios(id) ON UPDATE CASCADE ON DELETE RESTRICT |
 
 **CHECK `chk_incidentes_resolucion`** (coherencia de fechas):
 ```sql
 CHECK (
   (estado IN ('Resuelto','Cerrado') AND fecha_resolucion IS NOT NULL AND fecha_resolucion >= fecha_creacion)
-  OR (estado IN ('Abierto','En proceso') AND fecha_resolucion IS NULL)
+  OR (estado IN ('Abierto','En revisión','En proceso','Demorado') AND fecha_resolucion IS NULL)
 )
 ```
+
+### `incidente_eventos` (migración 06)
+| Columna | Tipo | Restricción |
+|---|---|---|
+| id | INT UNSIGNED AUTO_INCREMENT | PK |
+| incidente_id | INT UNSIGNED | NOT NULL, FK → incidentes(id) ON DELETE CASCADE |
+| usuario_id | INT UNSIGNED | NULL, FK → usuarios(id) ON DELETE SET NULL |
+| tipo | ENUM('CREADO','EDITADO','ESTADO','COMENTARIO') | NOT NULL |
+| estado_anterior | VARCHAR(20) | NULL |
+| estado_nuevo | VARCHAR(20) | NULL |
+| comentario | VARCHAR(1000) | NULL |
+| fecha | DATETIME | NOT NULL DEFAULT CURRENT_TIMESTAMP |
+
+Índice `idx_eventos_incidente (incidente_id, fecha)`.
 
 ### `articulos_conocimiento`
 | Columna | Tipo | Restricción |

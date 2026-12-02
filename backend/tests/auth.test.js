@@ -78,11 +78,11 @@ describe('AuthService + JWT + Roles + Cookie httpOnly (AUTH_ENABLED)', () => {
         rol: 'USUARIO',
       });
 
-      const analiticaUsuario = await fetch(`${baseUrl}/api/analitica/resumen`, {
+      const adminUsuario = await fetch(`${baseUrl}/api/admin/usuarios`, {
         headers: { Cookie: `token=${tokenUsuario}` },
       });
-      const json403 = await analiticaUsuario.json();
-      assert.equal(analiticaUsuario.status, 403);
+      const json403 = await adminUsuario.json();
+      assert.equal(adminUsuario.status, 403);
       assert.equal(json403.error.code, 'FORBIDDEN');
 
       const reindexUsuario = await fetch(`${baseUrl}/api/articulos/reindexar`, {

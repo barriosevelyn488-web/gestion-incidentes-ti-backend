@@ -1,0 +1,22 @@
+meta {
+  name: Enviar_a_Soporte
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/incidentes/{{ticketId}}/estado
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "estado": "En revisión",
+  "comentario": "La respuesta del asistente no lo resolvió"
+}
+}
+
+docs {
+  Abierto → En revisión: el ticket entra al Kanban del admin.
+}

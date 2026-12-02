@@ -1,0 +1,21 @@
+meta {
+  name: Auto_Bloqueo_422
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/admin/usuarios/1
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "activo": false
+}
+}
+
+docs {
+  Esperado 422 SELF_LOCKOUT: Ana (id 1) no puede desactivarse a sí misma.
+}
