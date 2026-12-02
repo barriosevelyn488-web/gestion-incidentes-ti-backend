@@ -13,6 +13,7 @@ import * as historialMod from './historial.routes.js';
 import * as analiticaMod from './analitica.routes.js';
 import * as tendenciasMod from './tendencias.routes.js';
 import * as adminMod from './admin.routes.js';
+import * as asistenteGeneralMod from './asistenteGeneral.routes.js';
 
 const apiRouter = Router();
 
@@ -26,6 +27,8 @@ if (catalogosMod.default) apiRouter.use('/', catalogosMod.default);
 if (incidentesMod.default) apiRouter.use('/incidentes', incidentesMod.default);
 if (asistenciaMod.default) apiRouter.use('/', asistenciaMod.default);
 if (historialMod.default) apiRouter.use('/', historialMod.default);
+// Asistente del avatar: pregunta libre, sin incidente (n8n + Qdrant).
+if (asistenteGeneralMod.default) apiRouter.use('/asistente', asistenteGeneralMod.default);
 if (articulosMod.default) apiRouter.use('/articulos', requireAuth, requireAdmin, articulosMod.default);
 // Analítica en solo lectura para cualquier sesión: la pestaña "Análisis" del usuario muestra totales globales.
 if (analiticaMod.default) apiRouter.use('/analitica', requireAuth, analiticaMod.default);
