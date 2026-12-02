@@ -15,6 +15,7 @@ export class Incidente extends BaseEntity {
     this.estado = row.estado;
     this.fecha_creacion = this.formatearFecha(row.fecha_creacion);
     this.fecha_resolucion = this.formatearFecha(row.fecha_resolucion);
+    this.enviado_soporte_en = this.formatearFecha(row.enviado_soporte_en);
     this.usuario = {
       id: row.usuario_id,
       nombre: row.usuario_nombre,
@@ -40,6 +41,8 @@ export class Incidente extends BaseEntity {
       estado: this.estado,
       fecha_creacion: this.fecha_creacion,
       fecha_resolucion: this.fecha_resolucion,
+      enviado_soporte: Boolean(this.enviado_soporte_en),
+      enviado_soporte_en: this.enviado_soporte_en,
       usuario: this.usuario,
     };
   }

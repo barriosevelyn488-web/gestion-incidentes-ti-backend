@@ -25,7 +25,7 @@ export function requireAuth(req, _res, next) {
   }
 
   try {
-    const payload = jwt.verify(token, config.auth.jwtSecret);
+    const payload = jwt.verify(token, config.auth.jwtSecret, { algorithms: [config.auth.algoritmo] });
     req.user = {
       id: Number(payload.id),
       nombre: payload.nombre,

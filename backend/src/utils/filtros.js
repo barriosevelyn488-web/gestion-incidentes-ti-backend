@@ -2,7 +2,17 @@
 import { AppError } from './AppError.js';
 
 export const PRIORIDADES_VALIDAS = ['Baja', 'Media', 'Alta', 'Crítica'];
-export const ESTADOS_INCIDENTE_VALIDOS = ['Abierto', 'En proceso', 'Resuelto', 'Cerrado'];
+export const ESTADOS_INCIDENTE_VALIDOS = [
+  'Abierto',
+  'En revisión',
+  'En proceso',
+  'Demorado',
+  'Resuelto',
+  'Cerrado',
+];
+export const ESTADOS_RESUELTOS = ['Resuelto', 'Cerrado'];
+/** Columnas del Kanban del admin, en orden (diseño PULSO). */
+export const ESTADOS_TABLERO = ['En revisión', 'Demorado', 'Resuelto'];
 const REGEX_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export function esFechaRealValida(texto) {

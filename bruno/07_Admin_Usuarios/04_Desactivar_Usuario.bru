@@ -1,0 +1,21 @@
+meta {
+  name: Desactivar_Usuario
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/admin/usuarios/{{usuarioNuevoId}}
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "activo": false
+}
+}
+
+docs {
+  Desactiva la cuenta.
+}

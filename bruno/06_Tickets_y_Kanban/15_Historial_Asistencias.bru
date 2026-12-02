@@ -1,0 +1,15 @@
+meta {
+  name: Historial_Asistencias
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/consultas?limit=20
+  body: none
+  auth: none
+}
+
+docs {
+  Historial de asistencias: USUARIO ve las suyas; ADMIN todas.
+}

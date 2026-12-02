@@ -2,6 +2,27 @@
 import { BaseModel } from './base.model.js';
 import { Incidente } from '../entities/Incidente.js';
 
+/** Columnas comunes del ticket para el Kanban y el radar. */
+const SELECT_INCIDENTE = `
+  SELECT
+    i.id,
+    i.titulo,
+    i.descripcion,
+    i.categoria_id,
+    c.nombre AS categoria_nombre,
+    i.prioridad,
+    i.estado,
+    i.fecha_creacion,
+    i.fecha_resolucion,
+    i.enviado_soporte_en,
+    i.usuario_id,
+    u.nombre AS usuario_nombre,
+    u.area AS usuario_area
+  FROM incidentes i
+  JOIN categorias c ON i.categoria_id = c.id
+  JOIN usuarios u ON i.usuario_id = u.id
+`;
+
 export class IncidenteModel extends BaseModel {
   armarFiltros(filtros = {}) {
     const condiciones = [];
@@ -51,22 +72,7 @@ export class IncidenteModel extends BaseModel {
     const total = Number(conteoRows[0]?.total || 0);
 
     const sql = `
-      SELECT
-        i.id,
-        i.titulo,
-        i.descripcion,
-        i.categoria_id,
-        c.nombre AS categoria_nombre,
-        i.prioridad,
-        i.estado,
-        i.fecha_creacion,
-        i.fecha_resolucion,
-        i.usuario_id,
-        u.nombre AS usuario_nombre,
-        u.area AS usuario_area
-      FROM incidentes i
-      JOIN categorias c ON i.categoria_id = c.id
-      JOIN usuarios u ON i.usuario_id = u.id
+      ${SELECT_INCIDENTE}
       ${whereSql}
       ORDER BY i.fecha_creacion DESC, i.id DESC
       LIMIT ? OFFSET ?
@@ -80,26 +86,7 @@ export class IncidenteModel extends BaseModel {
   }
 
   async buscarPorId(id) {
-    const sql = `
-      SELECT
-        i.id,
-        i.titulo,
-        i.descripcion,
-        i.categoria_id,
-        c.nombre AS categoria_nombre,
-        i.prioridad,
-        i.estado,
-        i.fecha_creacion,
-        i.fecha_resolucion,
-        i.usuario_id,
-        u.nombre AS usuario_nombre,
-        u.area AS usuario_area
-      FROM incidentes i
-      JOIN categorias c ON i.categoria_id = c.id
-      JOIN usuarios u ON i.usuario_id = u.id
-      WHERE i.id = ?
-      LIMIT 1
-    `;
+    const sql = `${SELECT_INCIDENTE} WHERE i.id = ? LIMIT 1`;
     const [rows] = await this.query(sql, [id]);
     return rows[0] ? new Incidente(rows[0]).toJSON() : null;
   }
@@ -125,7 +112,7 @@ export class IncidenteModel extends BaseModel {
     return result.insertId;
   }
 
-  async actualizarEstado(id, nuevoEstado) {
+  async actualizarEstado(id, nuevoEstado, conexion = null) {
     const resuelto = nuevoEstado === 'Resuelto' || nuevoEstado === 'Cerrado';
     const sql = resuelto
       ? `UPDATE incidentes
@@ -135,7 +122,80 @@ export class IncidenteModel extends BaseModel {
          SET estado = ?, fecha_resolucion = NULL
          WHERE id = ?`;
 
-    await this.query(sql, [nuevoEstado, id]);
+    await this.query(sql, [nuevoEstado, id], conexion);
+  }
+
+  /** Marca el envío a soporte (conserva la primera fecha si ya existía). */
+  async marcarEnviadoSoporte(id, conexion = null) {
+    await this.query(
+      'UPDATE incidentes SET enviado_soporte_en = IFNULL(enviado_soporte_en, NOW()) WHERE id = ?',
+      [id],
+      conexion
+    );
+  }
+
+  /** Edita solo los campos presentes: titulo, descripcion, categoriaId, prioridad. */
+  async actualizar(id, campos) {
+    const columnas = {
+      titulo: 'titulo',
+      descripcion: 'descripcion',
+      categoriaId: 'categoria_id',
+      prioridad: 'prioridad',
+    };
+    const sets = [];
+    const params = [];
+    for (const [clave, columna] of Object.entries(columnas)) {
+      if (campos[clave] !== undefined) {
+        sets.push(`${columna} = ?`);
+        params.push(campos[clave]);
+      }
+    }
+    if (sets.length === 0) return;
+    await this.query(`UPDATE incidentes SET ${sets.join(', ')} WHERE id = ?`, [...params, id]);
+  }
+
+  /** Borra el ticket; consultas IA y eventos se eliminan en cascada. */
+  async eliminar(id) {
+    await this.query('DELETE FROM incidentes WHERE id = ?', [id]);
+  }
+
+  /**
+   * Tickets del Kanban: solo los enviados a soporte y en las columnas del tablero.
+   * Devuelve { items, totales } con el conteo por estado.
+   */
+  async listarTablero(filtros = {}, estados = []) {
+    const { whereSql, params } = this.armarFiltros(filtros);
+    const marcadores = estados.map(() => '?').join(', ');
+    const condicion = `i.enviado_soporte_en IS NOT NULL AND i.estado IN (${marcadores})`;
+    const where = whereSql ? `${whereSql} AND ${condicion}` : `WHERE ${condicion}`;
+
+    const [rows] = await this.query(
+      `${SELECT_INCIDENTE} ${where}
+       ORDER BY FIELD(i.prioridad, 'Crítica', 'Alta', 'Media', 'Baja'), i.enviado_soporte_en ASC, i.id ASC`,
+      [...params, ...estados]
+    );
+
+    const totales = {};
+    for (const row of rows) {
+      totales[row.estado] = (totales[row.estado] || 0) + 1;
+    }
+    return { items: rows.map((row) => new Incidente(row).toJSON()), totales };
+  }
+
+  /** Tickets activos (no resueltos ni cerrados) con las horas que llevan abiertos. */
+  async listarRadar(filtros = {}) {
+    const { whereSql, params } = this.armarFiltros(filtros);
+    const condicion = "i.estado NOT IN ('Resuelto', 'Cerrado')";
+    const [rows] = await this.query(
+      `SELECT base.*, TIMESTAMPDIFF(HOUR, base.fecha_creacion, NOW()) AS horas_abierto
+       FROM (${SELECT_INCIDENTE} ${whereSql ? `${whereSql} AND ${condicion}` : `WHERE ${condicion}`}) base
+       ORDER BY FIELD(base.prioridad, 'Crítica', 'Alta', 'Media', 'Baja'), base.fecha_creacion ASC`,
+      params
+    );
+    return rows.map((row) => ({
+      ...new Incidente(row).toJSON(),
+      horas_abierto: Number(row.horas_abierto),
+    }));
   }
 }
 

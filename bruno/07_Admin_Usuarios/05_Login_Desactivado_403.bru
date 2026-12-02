@@ -1,0 +1,22 @@
+meta {
+  name: Login_Desactivado_403
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "correo": "{{correoNuevo}}",
+  "password": "Prueba2026!"
+}
+}
+
+docs {
+  Esperado 403 ACCOUNT_DISABLED.
+}

@@ -103,7 +103,7 @@ export class AnaliticaModel extends BaseModel {
       `SELECT
          COUNT(*) AS total,
          SUM(CASE WHEN i.estado IN ('Resuelto', 'Cerrado') THEN 1 ELSE 0 END) AS resueltos,
-         SUM(CASE WHEN i.estado IN ('Abierto', 'En proceso') THEN 1 ELSE 0 END) AS pendientes
+         SUM(CASE WHEN i.estado NOT IN ('Resuelto', 'Cerrado') THEN 1 ELSE 0 END) AS pendientes
        FROM incidentes i
        ${whereSql}`,
       valores

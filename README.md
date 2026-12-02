@@ -18,8 +18,8 @@ Consola web de mesa de ayuda (soporte TI) para registrar incidentes, analizar su
 
 | Rol | Correo | Qué puede hacer |
 |---|---|---|
-| ADMIN (Soporte TI) | `ana.lopez@empresa.test` | Dashboard, todos los incidentes, cambiar estados, base de conocimiento, reindexar y analítica |
-| USUARIO (Contabilidad) | `diana.morales@empresa.test` | Solo sus incidentes, registrar nuevos y consultar el Asistente IA en autoservicio |
+| ADMIN (Soporte TI) | `ana.lopez@empresa.test` | Radar de todos los tickets, tablero kanban (En revisión · Demorado · Resuelto), comentarios de soporte, gestión de usuarios, base de conocimiento, reindexar y analítica |
+| USUARIO (Contabilidad) | `diana.morales@empresa.test` | Registrar tickets, ver su radar, enviarlos a soporte, editarlos o borrarlos, chat con el asistente RAG, historial de asistencias y analítica de solo lectura |
 
 > El asistente en producción necesita que la PC que corre n8n tenga Docker y ngrok encendidos (ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)). Si n8n no responde, la consulta queda guardada con estado `Error` y el resto de la aplicación sigue funcionando.
 
@@ -54,24 +54,24 @@ flowchart TD
 
 En Vercel el frontend reenvía `/api/*` al backend (`vercel.json`), así la cookie de sesión viaja en el mismo dominio.
 
-Diagramas: [docs/diagramas/arquitectura.png](docs/diagramas/arquitectura.png) · [docs/diagramas/er.png](docs/diagramas/er.png) · detalle en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+Diagramas: [arquitectura](docs/diagramas/arquitectura.png) · [entidad-relación](docs/diagramas/er.png) (fuentes `.mmd` en la misma carpeta) · secuencias del asistente, la indexación y el login, y ciclo de vida del ticket en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ## 3. Seguridad
 
 | Capa | Implementación |
 |---|---|
-| Autenticación | `POST /api/auth/login` firma un JWT (8 h) y lo deja en la cookie `token` (`httpOnly`, `sameSite=lax`, `secure` en producción). También acepta `Authorization: Bearer`. Contraseñas con `bcryptjs`. |
-| Autorización | `requireAuth` (401) y `requireAdmin` (403). USUARIO solo ve y consulta sus incidentes; ADMIN administra todo. Con `AUTH_ENABLED=false` la app funciona en modo abierto. |
+| Autenticación | `POST /api/auth/login` firma un JWT **HS256** (8 h) y lo deja en la cookie `token` (`httpOnly`, `sameSite=lax`, `secure` en producción). También acepta `Authorization: Bearer`. Contraseñas con `bcryptjs` (costo 10). Login y registro limitados a 10 intentos fallidos por IP cada 15 min. Una cuenta desactivada recibe `403 ACCOUNT_DISABLED`. |
+| Autorización | `requireAuth` (401) y `requireAdmin` (403). USUARIO solo ve, edita y consulta sus tickets y solo puede enviarlos a soporte; ADMIN mueve el kanban y gestiona usuarios (`/api/admin/*`). Con `AUTH_ENABLED=false` la app funciona en modo abierto (se avisa al arrancar en producción). |
 | Entrada | `express-validator` en cada ruta; descripción vacía nunca llega a n8n (prueba P07). |
 | Base de datos | Consultas 100 % parametrizadas con `?`; SSL con certificado `DB_CA` hacia Aiven. |
-| HTTP | `helmet`, CORS por lista blanca (`CORS_ORIGIN`) y `express-rate-limit` (300 solicitudes / 15 min en `/api`, 30 en el asistente). |
-| Secretos | Solo en variables de entorno (Vercel / `.env` ignorado). n8n valida `x-webhook-secret`. `package-lock.json` no se sube. |
+| HTTP | `helmet`, CORS por lista blanca (`CORS_ORIGIN`, con credenciales) y `express-rate-limit` (300 solicitudes / 15 min en `/api`, 30 en el asistente, 10 intentos fallidos en login). |
+| Secretos | Solo en variables de entorno (Vercel / `.env` ignorado). En producción el backend **no arranca** si falta `JWT_SECRET` o es el de ejemplo. n8n valida la cabecera secreta de los webhooks. `package-lock.json` se versiona para instalaciones reproducibles (`npm ci`). |
 
 ## 4. Requerimientos → dónde se implementan
 
 | RF | Descripción | Backend | Frontend | n8n |
 |---|---|---|---|---|
-| RF01 | Gestión de incidentes | `*/incidentes`, `models/incidente` (Evelyn) | `pages/incidentes.html`, `incidente.html` | — |
+| RF01 | Gestión de incidentes | `*/incidentes`, `models/incidente` (Evelyn) | `pages/incidentes.html`, `incidente.html`, `mis-tickets.html` | — |
 | RF02 | Base de conocimiento | `*/articulos`, `models/articulo` (Majo) | `pages/conocimiento.html` | — |
 | RF03 | Embeddings | `services/indexacion` + `clients/n8n.client.js` (Majo / Evelyn) | botón Reindexar | Flujo 1 `kb-index` |
 | RF04 | Búsqueda semántica | `services/asistencia.service.js` (Evelyn) | panel asistente | Flujo 2 `rag-assist` |
@@ -80,15 +80,17 @@ Diagramas: [docs/diagramas/arquitectura.png](docs/diagramas/arquitectura.png) ·
 | RF07 | Dashboard | — | `index.html` + Chart.js | — |
 | RF08 | Historial y evaluación | `*/historial` (Evelyn) | historial + estrellas 1–5 | — |
 | Extra | Login y roles | `*/auth`, `middlewares/auth.js`, `middlewares/roles.js` (Evelyn) | `pages/login.html`, menú por rol | — |
+| Extra | Tickets, kanban y radar | `PATCH /incidentes/:id/estado`, `/incidentes/tablero`, `/incidentes/radar`, eventos y comentarios (Evelyn) | `radar.html`, `tablero.html`, `mis-tickets.html`, historial en `incidente.html` | — |
+| Extra | Gestión de usuarios | `*/admin/usuarios` (Evelyn) | `pages/usuarios.html` | — |
 
 **Parámetros RAG:** top-k `5`, umbral de similitud **`0.67`** (calibrado en [docs/EVALUACION_RAG.md](docs/EVALUACION_RAG.md)), vectores de **768** dimensiones con distancia **Cosine**.
 
 ## 5. Datos
 
-Base `gestion_incidentes_ti` (8 entidades en 3FN, [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md)) cargada en Aiven con:
+Base `gestion_incidentes_ti` (9 tablas en 3FN, [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md)) cargada en Aiven con:
 10 usuarios (2 ADMIN y 8 USUARIO) · 5 categorías · 25 artículos (22 activos y verificados, 2 en borrador, 1 inactivo) · 150 incidentes entre el 01/09 y el 27/11/2026 (70 % resueltos o cerrados).
 
-Scripts en orden: `database/01_schema.sql` → `02_seed_catalogos.sql` → `03_seed_articulos.sql` → `04_seed_incidentes.sql` → `05_auth_roles.sql`.
+Scripts en orden: `database/01_schema.sql` → `02_seed_catalogos.sql` → `03_seed_articulos.sql` → `04_seed_incidentes.sql` → `05_auth_roles.sql` → `06_tickets_kanban.sql` (estados de ticket, envío a soporte, historial y usuarios activos). Si la base ya existía, basta con ejecutar el `06` una vez.
 
 ## 6. Puesta en marcha
 
@@ -151,7 +153,8 @@ Capturas de las pantallas: [repositorio del frontend · docs/capturas](https://g
 | [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) | Local y producción: Aiven, Vercel, n8n + ngrok |
 | [docs/CONTRATOS_API.md](docs/CONTRATOS_API.md) | Endpoints REST con ejemplos JSON |
 | [docs/CONTRATOS_N8N.md](docs/CONTRATOS_N8N.md) | Webhooks Express ↔ n8n, Gemini, OpenAI y Qdrant |
-| [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md) | 8 entidades, reglas de integridad e índices |
+| [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md) | 9 tablas, reglas de integridad e índices |
+| [docs/DISENO_TICKETS_KANBAN.md](docs/DISENO_TICKETS_KANBAN.md) | Tickets, kanban, radar, historial y gestión de usuarios |
 | [docs/DATOS_SEMILLA.md](docs/DATOS_SEMILLA.md) | Reglas de los datos iniciales |
 | [docs/ANALITICA.md](docs/ANALITICA.md) | 7 indicadores, fórmulas y filtros |
 | [docs/EVALUACION_RAG.md](docs/EVALUACION_RAG.md) | Calibración y justificación del umbral 0.67 |
