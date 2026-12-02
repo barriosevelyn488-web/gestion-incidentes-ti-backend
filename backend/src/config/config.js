@@ -54,6 +54,13 @@ export const config = {
     pausaReindexadoMs: process.env.RAG_PAUSA_REINDEXADO_MS !== undefined ? Number(process.env.RAG_PAUSA_REINDEXADO_MS) : 30000,
   },
 
+  // Límites por IP cada 15 minutos. En un salón con un solo Wi-Fi todos comparten la misma IP.
+  limites: {
+    apiMax: Number(process.env.RATE_LIMIT_API_MAX) || 1000,
+    loginMax: Number(process.env.RATE_LIMIT_LOGIN_MAX) || 30,
+    asistenciaMax: Number(process.env.RATE_LIMIT_ASISTENCIA_MAX) || 60,
+  },
+
   auth: {
     enabled: process.env.AUTH_ENABLED === 'true',
     jwtSecret: process.env.JWT_SECRET || 'clave_jwt_local_cambiar_en_env',
