@@ -1,4 +1,6 @@
 -- Autora: Evelyn Barrios
+-- Cliente en UTF-8: sin esto, Docker carga 'Crítica', 'En revisión', etc. con otra codificación.
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS gestion_incidentes_ti;
 USE gestion_incidentes_ti;
 

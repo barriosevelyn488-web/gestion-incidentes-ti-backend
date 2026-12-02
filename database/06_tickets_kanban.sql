@@ -3,6 +3,8 @@
 -- Ver docs/DISENO_TICKETS_KANBAN.md. Se ejecuta una sola vez, después de 05_auth_roles.sql.
 -- Solo agrega estados (En revisión, Demorado): Abierto, En proceso, Resuelto y Cerrado se conservan.
 
+-- Cliente en UTF-8: sin esto, Docker carga 'Crítica', 'En revisión', etc. con otra codificación.
+SET NAMES utf8mb4;
 USE gestion_incidentes_ti;
 
 -- 1. Estados nuevos del ciclo de vida del ticket
