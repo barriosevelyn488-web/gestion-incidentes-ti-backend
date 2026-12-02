@@ -514,6 +514,27 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
 
+  /asistente/pregunta:
+    post:
+      tags: [Asistente RAG]
+      summary: Pregunta libre al asistente del avatar (sin incidente)
+      description: |
+        Responde solo con la base de conocimiento de la empresa (n8n + Qdrant). Los saludos se contestan con calidez y las
+        solicitudes ajenas a la empresa, dañinas u ofensivas se rechazan con cortesía (`Sin resultados`). No se guarda en `consultas_ia`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pregunta]
+              properties: { pregunta: { type: string, minLength: 2, maxLength: 500, example: 'El Wi-Fi conecta pero no navega' } }
+      responses:
+        '200':
+          description: 'data.estado: Respondida, Sin resultados o Error'
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+
   /incidentes/{id}/consultas:
     get:
       tags: [Historial]
