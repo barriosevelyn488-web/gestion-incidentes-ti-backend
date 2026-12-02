@@ -1,27 +1,21 @@
 // Autora: Evelyn Barrios
 // Reglas del ciclo de vida del ticket (docs/DISENO_TICKETS_KANBAN.md §6).
-import { ESTADOS_INCIDENTE_VALIDOS } from './filtros.js';
-
-/** Transiciones que el dueño (rol USUARIO) puede hacer desde su vista. */
-const TRANSICIONES_USUARIO = {
-  Abierto: ['En revisión', 'Resuelto'],
-  Resuelto: ['En revisión', 'Cerrado'],
-};
+import { ESTADOS_TABLERO } from './filtros.js';
 
 /**
  * Devuelve los estados a los que se puede mover un ticket.
- * - ADMIN: cualquier estado excepto `Abierto` y el actual (Kanban).
- * - USUARIO dueño: enviar a soporte, marcar resuelto, cerrar o reabrir a revisión.
+ * - ADMIN: las columnas del Kanban (En revisión, Demorado, Resuelto) excepto la actual.
+ * - USUARIO dueño: solo "Enviar a soporte" (Abierto → En revisión); el resto lo decide soporte.
  * - USUARIO ajeno: ninguno.
  */
 export function destinosPermitidos({ rol, esDueno, estadoActual }) {
   if (rol === 'ADMIN') {
-    return ESTADOS_INCIDENTE_VALIDOS.filter((estado) => estado !== 'Abierto' && estado !== estadoActual);
+    return ESTADOS_TABLERO.filter((estado) => estado !== estadoActual);
   }
-  if (!esDueno) {
-    return [];
+  if (esDueno && estadoActual === 'Abierto') {
+    return ['En revisión'];
   }
-  return [...(TRANSICIONES_USUARIO[estadoActual] || [])];
+  return [];
 }
 
 export default destinosPermitidos;

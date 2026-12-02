@@ -31,8 +31,12 @@ export const validarListadoUsuarios = [
 /** Mismas reglas que el registro público, más el rol que elige el admin. */
 export const validarCrearUsuario = [...validarRegistro, rol(true)];
 
-export const validarActualizarUsuario = [
+export const validarIdUsuario = [
   param('id').isInt({ min: 1 }).withMessage('El identificador del usuario debe ser un entero positivo').toInt(),
+];
+
+export const validarActualizarUsuario = [
+  ...validarIdUsuario,
   body().custom((cuerpo) => {
     if (!cuerpo || !CAMPOS_EDITABLES.some((campo) => cuerpo[campo] !== undefined)) {
       throw new Error(`Envía al menos un campo editable: ${CAMPOS_EDITABLES.join(', ')}`);

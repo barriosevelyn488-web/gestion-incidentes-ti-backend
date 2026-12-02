@@ -172,6 +172,43 @@ export class ConsultaModel extends BaseModel {
     return this.armarConsultaCompleta(rows[0]);
   }
 
+  /**
+   * Historial de asistencias de todos los tickets (vista "Historial" del usuario).
+   * Con usuarioId filtra a los tickets de esa persona. Una fila por consulta, de la más reciente a la más antigua.
+   */
+  async listarHistorial({ usuarioId = null, limit = 50 } = {}) {
+    const where = usuarioId ? 'WHERE i.usuario_id = ?' : '';
+    const params = usuarioId ? [usuarioId, limit] : [limit];
+    const [rows] = await this.query(
+      `SELECT
+         c.id AS consulta_id,
+         c.incidente_id,
+         i.titulo AS incidente_titulo,
+         c.pregunta,
+         c.fecha_consulta,
+         c.estado,
+         r.id AS respuesta_id,
+         cal.puntuacion
+       FROM consultas_ia c
+       JOIN incidentes i ON c.incidente_id = i.id
+       LEFT JOIN respuestas_ia r ON r.consulta_id = c.id
+       LEFT JOIN calificaciones cal ON cal.respuesta_id = r.id
+       ${where}
+       ORDER BY c.fecha_consulta DESC, c.id DESC
+       LIMIT ?`,
+      params
+    );
+    return rows.map((fila) => ({
+      consulta_id: fila.consulta_id,
+      incidente: { id: fila.incidente_id, titulo: fila.incidente_titulo },
+      pregunta: fila.pregunta,
+      fecha_consulta: fila.fecha_consulta ? String(fila.fecha_consulta).replace(' ', 'T') : null,
+      estado: fila.estado,
+      respuesta_id: fila.respuesta_id || null,
+      puntuacion: fila.puntuacion ?? null,
+    }));
+  }
+
   async listarPorIncidente(incidenteId) {
     const [rows] = await this.query(
       `SELECT id AS consulta_id, incidente_id, pregunta, fecha_consulta, estado

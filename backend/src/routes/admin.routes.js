@@ -6,6 +6,7 @@ import { validarCampos } from '../middlewares/validate.js';
 import {
   validarActualizarUsuario,
   validarCrearUsuario,
+  validarIdUsuario,
   validarListadoUsuarios,
 } from '../validators/usuarios.validator.js';
 
@@ -14,5 +15,6 @@ const router = Router();
 router.get('/usuarios', validarListadoUsuarios, validarCampos, usuariosController.getUsuarios);
 router.post('/usuarios', validarCrearUsuario, validarCampos, usuariosController.postUsuario);
 router.patch('/usuarios/:id', validarActualizarUsuario, validarCampos, usuariosController.patchUsuario);
+router.delete('/usuarios/:id', validarIdUsuario, validarCampos, usuariosController.deleteUsuario);
 
 export default router;

@@ -127,19 +127,9 @@ export class IncidentesService extends BaseService {
     return this.incidenteModel.buscarPorId(nuevoId);
   }
 
-  /** El dueño solo edita o borra mientras el ticket sigue Abierto; el admin siempre. */
-  verificarEditable(incidente, usuarioActual, accion) {
-    if (this.actor(usuarioActual).esAdmin || incidente.estado === 'Abierto') return;
-    throw this.crearError(
-      409,
-      'CONFLICT',
-      `Solo puedes ${accion} el ticket mientras está Abierto; ahora está "${incidente.estado}"`
-    );
-  }
-
   async actualizar(id, body, usuarioActual = null) {
+    // Dueño o admin, en cualquier estado; obtenerPorId ya bloquea tickets ajenos (403).
     const incidente = await this.obtenerPorId(id, usuarioActual);
-    this.verificarEditable(incidente, usuarioActual, 'editar');
 
     const campos = {};
     if (body.titulo !== undefined) campos.titulo = String(body.titulo).trim();
@@ -165,7 +155,6 @@ export class IncidentesService extends BaseService {
 
   async eliminar(id, usuarioActual = null) {
     const incidente = await this.obtenerPorId(id, usuarioActual);
-    this.verificarEditable(incidente, usuarioActual, 'borrar');
     await this.incidenteModel.eliminar(incidente.id);
     return { id: incidente.id, eliminado: true };
   }
@@ -201,6 +190,9 @@ export class IncidentesService extends BaseService {
 
     await this.incidenteModel.transaction(async (conexion) => {
       await this.incidenteModel.actualizarEstado(incidente.id, estado, conexion);
+      if (ESTADOS_TABLERO.includes(estado)) {
+        await this.incidenteModel.marcarEnviadoSoporte(incidente.id, conexion);
+      }
       await this.eventoModel.registrar(
         {
           incidenteId: incidente.id,
@@ -234,17 +226,32 @@ export class IncidentesService extends BaseService {
   }
 
   async tablero(query = {}, usuarioActual = null) {
-    const { items, totales } = await this.incidenteModel.listarTablero({
-      categoriaId: query.categoria_id ? Number(query.categoria_id) : null,
-      prioridad: query.prioridad ? String(query.prioridad).trim() : null,
-      usuarioId: this.filtroDueno(usuarioActual),
-    });
+    const { items, totales } = await this.incidenteModel.listarTablero(
+      {
+        categoriaId: query.categoria_id ? Number(query.categoria_id) : null,
+        prioridad: query.prioridad ? String(query.prioridad).trim() : null,
+        usuarioId: this.filtroDueno(usuarioActual),
+      },
+      ESTADOS_TABLERO
+    );
+
+    const columnas = ESTADOS_TABLERO.map((estado) => ({
+      estado,
+      total: totales[estado] || 0,
+      items: items.filter((item) => item.estado === estado),
+    }));
+    const enviados = columnas.reduce((suma, columna) => suma + columna.total, 0);
+    const resueltos = totales.Resuelto || 0;
 
     return {
-      columnas: ESTADOS_TABLERO.map((estado) => {
-        const delEstado = items.filter((item) => item.estado === estado);
-        return { estado, total: totales[estado] ?? delEstado.length, items: delEstado };
-      }),
+      resumen: {
+        enviados_soporte: enviados,
+        en_revision: totales['En revisión'] || 0,
+        demorados: totales.Demorado || 0,
+        resueltos,
+        porcentaje_resueltos: enviados ? Math.round((resueltos / enviados) * 100) : 0,
+      },
+      columnas,
     };
   }
 

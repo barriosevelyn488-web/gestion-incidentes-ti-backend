@@ -26,7 +26,7 @@ function ticket(estado = 'Abierto', duenoId = USUARIO.id) {
 
 /** Arma un servicio con modelos falsos que registran lo que se les pide. */
 function armarServicio({ estado = 'Abierto', duenoId = USUARIO.id, filasTablero = [], filasRadar = [] } = {}) {
-  const registro = { eventos: [], estados: [], actualizaciones: [], eliminados: [] };
+  const registro = { eventos: [], estados: [], actualizaciones: [], eliminados: [], envios: [] };
   let actual = ticket(estado, duenoId);
   const incidenteModel = {
     buscarPorId: async () => (actual ? { ...actual } : null),
@@ -43,9 +43,13 @@ function armarServicio({ estado = 'Abierto', duenoId = USUARIO.id, filasTablero 
       registro.estados.push({ id, nuevo, conexion });
       actual = { ...actual, estado: nuevo };
     },
+    marcarEnviadoSoporte: async (id, conexion) => {
+      registro.envios.push({ id, conexion });
+    },
     transaction: async (operacion) => operacion('cx'),
-    listarTablero: async (filtros) => {
+    listarTablero: async (filtros, estados) => {
       registro.filtrosTablero = filtros;
+      registro.estadosTablero = estados;
       return filasTablero;
     },
     listarRadar: async (filtros) => {
@@ -77,22 +81,14 @@ async function conAuth(fn) {
 }
 
 describe('Máquina de estados del ticket (destinosPermitidos)', () => {
-  it('el dueño USUARIO puede enviar a soporte o marcar resuelto desde Abierto', () => {
+  it('el dueño USUARIO solo puede enviar a soporte desde Abierto', () => {
     assert.deepEqual(destinosPermitidos({ rol: 'USUARIO', esDueno: true, estadoActual: 'Abierto' }), [
       'En revisión',
-      'Resuelto',
     ]);
   });
 
-  it('el dueño USUARIO puede cerrar o reabrir a revisión desde Resuelto', () => {
-    assert.deepEqual(destinosPermitidos({ rol: 'USUARIO', esDueno: true, estadoActual: 'Resuelto' }), [
-      'En revisión',
-      'Cerrado',
-    ]);
-  });
-
-  it('el USUARIO no puede mover tickets que soporte ya gestiona', () => {
-    for (const estadoActual of ['En revisión', 'En proceso', 'En espera', 'Cerrado']) {
+  it('el USUARIO no cambia el estado una vez enviado: lo actualiza soporte', () => {
+    for (const estadoActual of ['En revisión', 'Demorado', 'Resuelto', 'En proceso', 'Cerrado']) {
       assert.deepEqual(destinosPermitidos({ rol: 'USUARIO', esDueno: true, estadoActual }), []);
     }
   });
@@ -101,12 +97,14 @@ describe('Máquina de estados del ticket (destinosPermitidos)', () => {
     assert.deepEqual(destinosPermitidos({ rol: 'USUARIO', esDueno: false, estadoActual: 'Abierto' }), []);
   });
 
-  it('el ADMIN puede ir a cualquier estado menos Abierto y menos el actual', () => {
+  it('el ADMIN mueve entre las 3 columnas del Kanban, excepto la actual', () => {
     assert.deepEqual(destinosPermitidos({ rol: 'ADMIN', esDueno: false, estadoActual: 'En revisión' }), [
-      'En proceso',
-      'En espera',
+      'Demorado',
       'Resuelto',
-      'Cerrado',
+    ]);
+    assert.deepEqual(destinosPermitidos({ rol: 'ADMIN', esDueno: false, estadoActual: 'Resuelto' }), [
+      'En revisión',
+      'Demorado',
     ]);
   });
 });
@@ -125,6 +123,7 @@ describe('IncidentesService · cambiarEstado', () => {
       assert.equal(registro.eventos[0].comentario, 'No me funcionó');
       assert.equal(registro.eventos[0].usuarioId, USUARIO.id);
       assert.equal(registro.eventos[0].conexion, 'cx');
+      assert.deepEqual(registro.envios, [{ id: 7, conexion: 'cx' }]);
     });
   });
 
@@ -144,9 +143,9 @@ describe('IncidentesService · cambiarEstado', () => {
 
   it('rechaza el mismo estado con 409 CONFLICT', async () => {
     await conAuth(async () => {
-      const { servicio } = armarServicio({ estado: 'En proceso' });
+      const { servicio } = armarServicio({ estado: 'Demorado' });
       await assert.rejects(
-        () => servicio.cambiarEstado(7, { estado: 'En proceso' }, ADMIN),
+        () => servicio.cambiarEstado(7, { estado: 'Demorado' }, ADMIN),
         (err) => err.status === 409 && err.code === 'CONFLICT'
       );
     });
@@ -162,17 +161,27 @@ describe('IncidentesService · cambiarEstado', () => {
     });
   });
 
-  it('ADMIN mueve en el Kanban de En revisión a En espera', async () => {
+  it('ADMIN mueve en el Kanban de En revisión a Demorado', async () => {
     await conAuth(async () => {
       const { servicio } = armarServicio({ estado: 'En revisión' });
-      const res = await servicio.cambiarEstado(7, { estado: 'En espera' }, ADMIN);
-      assert.equal(res.estado, 'En espera');
+      const res = await servicio.cambiarEstado(7, { estado: 'Demorado' }, ADMIN);
+      assert.equal(res.estado, 'Demorado');
+    });
+  });
+
+  it('el dueño no puede marcar Resuelto: eso lo decide soporte (422)', async () => {
+    await conAuth(async () => {
+      const { servicio } = armarServicio({ estado: 'Abierto' });
+      await assert.rejects(
+        () => servicio.cambiarEstado(7, { estado: 'Resuelto' }, USUARIO),
+        (err) => err.status === 422 && err.code === 'INVALID_TRANSITION'
+      );
     });
   });
 
   it('ADMIN no puede devolver un ticket a Abierto', async () => {
     await conAuth(async () => {
-      const { servicio } = armarServicio({ estado: 'En proceso' });
+      const { servicio } = armarServicio({ estado: 'Demorado' });
       await assert.rejects(
         () => servicio.cambiarEstado(7, { estado: 'Abierto' }, ADMIN),
         (err) => err.status === 422 && err.code === 'INVALID_TRANSITION'
@@ -214,23 +223,20 @@ describe('IncidentesService · crear, editar, borrar, comentar e historial', () 
     });
   });
 
-  it('el dueño no puede editar ni borrar si el ticket ya está en soporte (409)', async () => {
+  it('el dueño edita y borra aunque el ticket ya esté en soporte', async () => {
     await conAuth(async () => {
-      const { servicio } = armarServicio({ estado: 'En revisión' });
-      await assert.rejects(
-        () => servicio.actualizar(7, { prioridad: 'Baja' }, USUARIO),
-        (err) => err.status === 409 && err.code === 'CONFLICT'
-      );
-      await assert.rejects(
-        () => servicio.eliminar(7, USUARIO),
-        (err) => err.status === 409 && err.code === 'CONFLICT'
-      );
+      const { servicio, registro } = armarServicio({ estado: 'Demorado' });
+      const editado = await servicio.actualizar(7, { prioridad: 'Baja' }, USUARIO);
+      assert.equal(editado.prioridad, 'Baja');
+      assert.equal(registro.eventos[0].tipo, 'EDITADO');
+      const borrado = await servicio.eliminar(7, USUARIO);
+      assert.deepEqual(borrado, { id: 7, eliminado: true });
     });
   });
 
   it('el ADMIN edita y borra en cualquier estado', async () => {
     await conAuth(async () => {
-      const { servicio, registro } = armarServicio({ estado: 'En proceso' });
+      const { servicio, registro } = armarServicio({ estado: 'Resuelto' });
       await servicio.actualizar(7, { prioridad: 'Alta' }, ADMIN);
       const res = await servicio.eliminar(7, ADMIN);
       assert.deepEqual(res, { id: 7, eliminado: true });
@@ -264,7 +270,7 @@ describe('IncidentesService · crear, editar, borrar, comentar e historial', () 
 
   it('el ADMIN comenta y el comentario queda en el historial del ticket', async () => {
     await conAuth(async () => {
-      const { servicio } = armarServicio({ estado: 'En espera' });
+      const { servicio } = armarServicio({ estado: 'Demorado' });
       const evento = await servicio.comentar(7, { comentario: 'Esperando el repuesto' }, ADMIN);
       assert.equal(evento.tipo, 'COMENTARIO');
       assert.equal(evento.comentario, 'Esperando el repuesto');
@@ -295,23 +301,36 @@ describe('IncidentesService · tablero Kanban y radar', () => {
     usuario: { id: 3 },
   });
 
-  it('tablero agrupa por las 5 columnas en orden y respeta los totales del modelo', async () => {
+  it('tablero agrupa en En revisión, Demorado y Resuelto y calcula los KPIs del panel', async () => {
     await conAuth(async () => {
-      const { servicio } = armarServicio({
+      const { servicio, registro } = armarServicio({
         filasTablero: {
-          items: [fila(1, 'En revisión'), fila(2, 'En espera'), fila(3, 'En revisión'), fila(4, 'Cerrado')],
-          totales: { 'En revisión': 2, 'En espera': 1, Cerrado: 35 },
+          items: [fila(1, 'En revisión'), fila(2, 'Demorado'), fila(3, 'En revisión'), fila(4, 'Resuelto')],
+          totales: { 'En revisión': 2, Demorado: 1, Resuelto: 1 },
         },
       });
-      const { columnas } = await servicio.tablero({}, ADMIN);
+      const { columnas, resumen } = await servicio.tablero({}, ADMIN);
+      assert.deepEqual(registro.estadosTablero, ['En revisión', 'Demorado', 'Resuelto']);
       assert.deepEqual(
         columnas.map((c) => c.estado),
-        ['En revisión', 'En proceso', 'En espera', 'Resuelto', 'Cerrado']
+        ['En revisión', 'Demorado', 'Resuelto']
       );
       assert.deepEqual(columnas[0].items.map((i) => i.id), [1, 3]);
-      assert.equal(columnas[1].total, 0);
-      assert.equal(columnas[4].total, 35);
-      assert.equal(columnas[4].items.length, 1);
+      assert.deepEqual(resumen, {
+        enviados_soporte: 4,
+        en_revision: 2,
+        demorados: 1,
+        resueltos: 1,
+        porcentaje_resueltos: 25,
+      });
+    });
+  });
+
+  it('tablero vacío no divide entre cero', async () => {
+    await conAuth(async () => {
+      const { servicio } = armarServicio({ filasTablero: { items: [], totales: {} } });
+      const { resumen } = await servicio.tablero({}, ADMIN);
+      assert.equal(resumen.porcentaje_resueltos, 0);
     });
   });
 
@@ -390,7 +409,7 @@ describe('Rutas HTTP de tickets', () => {
       const res = await fetch(`${baseUrl}/api/incidentes/7/estado`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Cookie: `token=${tokenUsuario}` },
-        body: JSON.stringify({ estado: 'Demorado' }),
+        body: JSON.stringify({ estado: 'En espera' }),
       });
       const json = await res.json();
       assert.equal(res.status, 400);
@@ -431,5 +450,26 @@ describe('Rutas HTTP de tickets', () => {
       assert.equal(res.status, 400);
       assert.equal(json.error.details[0].field, 'prioridad');
     });
+  });
+});
+
+describe('HistorialService · historial de asistencias del usuario', () => {
+  it('USUARIO ve solo sus consultas; ADMIN todas; limit se acota a 1..100', async () => {
+    const { HistorialService } = await import('../src/services/historial.service.js');
+    const pedidos = [];
+    const servicio = new HistorialService({}, {
+      listarHistorial: async (filtros) => {
+        pedidos.push(filtros);
+        return [];
+      },
+    });
+    await conAuth(async () => {
+      await servicio.listarHistorial({}, USUARIO);
+      await servicio.listarHistorial({ limit: 500 }, ADMIN);
+    });
+    assert.deepEqual(pedidos, [
+      { usuarioId: USUARIO.id, limit: 50 },
+      { usuarioId: null, limit: 100 },
+    ]);
   });
 });
