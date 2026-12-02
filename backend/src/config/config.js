@@ -56,5 +56,30 @@ export const config = {
     jwtSecret: process.env.JWT_SECRET || 'clave_jwt_local_cambiar_en_env',
     expiresIn: process.env.JWT_EXPIRES_IN || '8h',
     cookieName: 'token',
+    algoritmo: 'HS256',
   },
 };
+
+const SECRETO_JWT_POR_DEFECTO = 'clave_jwt_local_cambiar_en_env';
+
+/**
+ * Revisa la configuración antes de atender peticiones.
+ * En producción, un JWT_SECRET ausente o el de ejemplo permitiría falsificar sesiones: se detiene el arranque.
+ * AUTH_ENABLED=false (modo abierto) solo se avisa, porque es una opción explícita para demos.
+ */
+export function revisarConfiguracion(cfg = config, entorno = process.env) {
+  const errores = [];
+  const avisos = [];
+  if (cfg.nodeEnv === 'production') {
+    if (!entorno.JWT_SECRET || entorno.JWT_SECRET === SECRETO_JWT_POR_DEFECTO) {
+      errores.push('JWT_SECRET es obligatorio en producción y no puede ser el valor de ejemplo.');
+    }
+    if (!cfg.auth.enabled) {
+      avisos.push('AUTH_ENABLED no es "true": la API corre en modo abierto (todos actúan como ADMIN).');
+    }
+    if (cfg.corsOrigins.includes('*')) {
+      avisos.push('CORS_ORIGIN="*" junto con cookies permite cualquier origen; usa la lista de dominios.');
+    }
+  }
+  return { errores, avisos };
+}
