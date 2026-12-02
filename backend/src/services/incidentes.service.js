@@ -107,7 +107,9 @@ export class IncidentesService extends BaseService {
       ]);
     }
 
-    const estado = body.estado || 'Abierto';
+    // Solo soporte puede crear un ticket en otro estado; el usuario siempre empieza en Abierto.
+    const esUsuario = config.auth.enabled && usuarioActual?.rol === 'USUARIO';
+    const estado = esUsuario ? 'Abierto' : body.estado || 'Abierto';
     const nuevoId = await this.incidenteModel.crear({
       titulo: String(body.titulo).trim(),
       descripcion: String(body.descripcion).trim(),
@@ -117,12 +119,18 @@ export class IncidentesService extends BaseService {
       usuarioId,
     });
 
-    await this.eventoModel.registrar({
-      incidenteId: nuevoId,
-      usuarioId: this.actor(usuarioActual).usuarioId,
-      tipo: 'CREADO',
-      estadoNuevo: estado,
-    });
+    try {
+      await this.eventoModel.registrar({
+        incidenteId: nuevoId,
+        usuarioId: this.actor(usuarioActual).usuarioId,
+        tipo: 'CREADO',
+        estadoNuevo: estado,
+      });
+    } catch (error) {
+      // Sin historial no se deja el ticket: el usuario ve el error y puede reintentar.
+      await this.incidenteModel.eliminar(nuevoId);
+      throw error;
+    }
 
     return this.incidenteModel.buscarPorId(nuevoId);
   }
